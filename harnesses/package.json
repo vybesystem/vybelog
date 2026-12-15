@@ -1,0 +1,17 @@
+{
+  "name": "vybelog-harnesses",
+  "private": true,
+  "description": "vybelog in coding-agent harnesses: what every harness shares, and one package per harness.",
+  "license": "AGPL-3.0-only",
+  "workspaces": [
+    "shared",
+    "opencode",
+    "claude-code"
+  ],
+  "scripts": {
+    "test": "bun --filter '*' test",
+    "check": "bun --filter '*' check",
+    "e2e": "bun --filter 'vybelog-*' e2e",
+    "gen:api": "bun --filter @vybelog/harness gen:api"
+  }
+}

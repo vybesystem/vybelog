@@ -1,0 +1,67 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "AGPL-3.0-only"
+repository = "https://gitlab.com/vybesystem/vybelog"
+
+[workspace.dependencies]
+# --- MCP (Part 1: streamable HTTP, never stdio) ---
+rmcp = { version = "3.3", default-features = false, features = [
+    "server",
+    "macros",
+    "transport-streamable-http-server",
+] }
+axum = "0.8"
+tower = "0.5"
+
+# --- storage ---
+# The MySQL driver talks to `dolt sql-server`, which holds the graph.
+sqlx = { version = "0.8", default-features = false, features = [
+    "runtime-tokio",
+    "mysql",
+    "chrono",
+    "macros",
+] }
+
+# --- runtime ---
+async-trait = "0.1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "signal", "fs", "process", "sync"] }
+futures = "0.3"
+
+# --- serde / schema ---
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+schemars = "1.0"
+
+# --- ids, time, errors, logs ---
+blake3 = "1"
+chrono = { version = "0.4", features = ["serde"] }
+thiserror = "2"
+anyhow = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# --- L0 locking ---
+rustix = { version = "1", features = ["fs", "process", "thread"] }
+
+# --- config ---
+toml = "0.9"
+clap = { version = "4", features = ["derive", "env"] }
+
+# --- internal ---
+vybelog-core = { path = "crates/vybelog-core" }
+vybelog-lock = { path = "crates/vybelog-lock" }
+vybelog-running = { path = "crates/vybelog-running" }
+vybelog-graph = { path = "crates/vybelog-graph" }
+
+[profile.dev]
+debug = 1
+
+[profile.release]
+lto = "thin"
+strip = true

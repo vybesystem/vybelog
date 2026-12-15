@@ -1,0 +1,11 @@
+{
+  "name": "vybelog-local",
+  "owner": { "name": "vybelog" },
+  "plugins": [
+    {
+      "name": "vybelog",
+      "source": "./plugin",
+      "description": "vybelog in Claude Code: a band and a pane on the shared graph memory, and what the hooks cannot do (docs/09)."
+    }
+  ]
+}

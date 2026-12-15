@@ -1,0 +1,262 @@
+# vybelog routing defaults, version 1 (docs/06 §8.2, "Defaults v1, and why"), written 2026-10-29.
+#
+# Compiled into vybelog-graph (graph/routing.rs, by include_str!) and used by recall(query="route")
+# and resume's header for every project: alone where the project has no table, and beneath the
+# project's own table (~/.config/vybelog/route/<project>.toml) where it has one.
+#
+# What rule applies is configuration. Why it was chosen and how it has done since are claims in the
+# graph, one per rule and project, whose text begins "rule <id>:" and which are measured-by the
+# steps' Measurements (docs/06 §8.1). Each rule's `because` states the evidence it rested on when
+# this file was written, with its n; route quotes its first sentence, the rest is for readers.
+# A change to what a rule matches or where it routes is a new `version`.
+#
+# How a route is made:
+#  1. Profile: the newest handoff's `## profile` section, else the brief's, one `field: value` line per field, lists
+#     comma-separated. Words are lowercased, spaces and underscores folded to "-", then mapped by
+#     [profile.aliases]. A word not in [profile] gives a reason line naming it, and its field is
+#     treated as absent.
+#  2. Rule: the project's [[rule]]s in order, then these. The first rule whose every `when` key
+#     matches wins. kind, novelty, size: the profile's value is in the list. risk: any of the
+#     profile's risks is in the list. track (project rules): the step's track is a listed track or
+#     under one. A key whose profile field is absent does not match. No `when` matches every step.
+#  3. Pin: when the project has a [pin], the winning rule is one of these defaults, and the step's
+#     kind is not in pin.except (an absent kind is not excepted), the route becomes the pin's
+#     harness, model and effort, with no flags. A project's own rules are never pinned.
+#  4. Escalation: [escalate], on the track's last step. It moves the route one tier up.
+#  5. Review: the rule's own `review` if it has one, else [review], when the route's model is below
+#     the top (see [tiers]) and the kind is not `search`.
+#  6. Gate: [gate], when the kind is in gate.kinds, on any model.
+#  Outcomes are recorded for every step whichever of these fired, pinned projects included.
+
+version = 1
+
+# --------------------------------------------------------------------------------------------------
+# The vocabulary of a step's profile.
+#
+# kind:
+#   survey      reads and produces proposals or questions for the user
+#   design      writes or settles a design
+#   build       implements a design, with its tests
+#   verify      checks a finished step against its brief (a review); commits nothing of its own
+#   docs        writes documentation only
+#   mechanical  a change whose every line follows from a rule the brief states (a rename, a
+#               version bump, a regenerated file)
+#   search      reads and reports facts; proposes nothing
+# risk (any number, or none):
+#   security (authentication, authorization, secrets, least privilege), money, privacy (personal
+#   data, erasure, real names in fixtures), shared-main (a merge into a branch others build on),
+#   production (the live store, the live server, installed binaries), irreversible (not undone by
+#   a revert: a deletion, a migration run, a push to a public remote)
+# novelty:
+#   settled      the design and the acceptance tests are written
+#   new-pattern  settled, but the first step to apply a pattern that later steps will copy
+#   open         an open question is part of the step
+# size:
+#   small (one module, under an hour), medium (a few modules, one session), large (many files
+#   across crates or repositories)
+# unknowns (the step's external unknowns, free text or "none") is recorded and quoted by route. No
+# default rule keys on it: one step carried one (whether the user cgroup has the memory controller
+# delegated) on Sonnet and passed first time (1 of 1, n=1).
+[profile]
+kind = ["survey", "design", "build", "verify", "docs", "mechanical", "search"]
+risk = ["security", "money", "privacy", "shared-main", "production", "irreversible"]
+novelty = ["settled", "new-pattern", "open"]
+size = ["small", "medium", "large"]
+
+# Words briefs already use, read as the vocabulary's. One map for every field: no word collides.
+[profile.aliases]
+proposal = "design"
+review = "verify"
+mechanical-change = "mechanical"
+authorization = "security"
+authorisation = "security"
+erasure = "privacy"
+shared-mains = "shared-main"
+production-path = "production"
+
+# --------------------------------------------------------------------------------------------------
+# Tiers, cheapest first, on one harness. "Below the top" means a model earlier in `models`, or a
+# model not in it: another harness's model has no record against the top yet, so its steps are
+# gated, reviewed and escalated as a cheaper model's are (one project ends every agy step in an Opus
+# review). An escalated route is on `harness`, with `effort`, and no flags.
+[tiers]
+harness = "claude-code"
+models = ["haiku", "sonnet", "opus"]
+effort = "high"
+
+# --------------------------------------------------------------------------------------------------
+# The rules, first match wins.
+
+[[rule]]
+id = "search"
+when = { kind = ["search"] }
+route = { harness = "claude-code", model = "haiku" }
+because = """\
+A search reads and reports, so it changes nothing a risk class could describe. No Haiku step is \
+on record in either sample (n=0)."""
+
+[[rule]]
+id = "design"
+when = { kind = ["survey", "design"] }
+route = { harness = "claude-code", model = "opus", effort = "high" }
+because = """\
+Surveys that end in proposals or questions for the user, and designs, are judgement. One design \
+step on record (61 tool calls, 285k tokens, 28 min) was accepted with its ten open decisions well \
+framed (1 of 1, n=1)."""
+
+[[rule]]
+id = "open"
+when = { novelty = ["open"] }
+route = { harness = "claude-code", model = "opus", effort = "high" }
+because = """\
+An open question is the user's to decide and a design's to frame, whatever the step's kind. On \
+the same evidence as rule design (n=1). A build whose design is \
+open is a design step: split it."""
+
+[[rule]]
+id = "verify-risky"
+when = { kind = ["verify"], risk = ["security", "money", "privacy", "production", "irreversible"] }
+route = { harness = "claude-code", model = "opus", effort = "high" }
+because = """\
+The verification of a risky step stays on Opus. The coordinator's Opus verification of six \
+Sonnet build steps on record found something to act on in three: a defect in fixtures, a design \
+gap (a systemd KillMode) and a merge conflict (3 of 6, n=6); one project's per-part Opus reviews \
+of one step found defects the Sonnet self-check had missed on money and privacy parts \
+(not counted). Production and irreversible join security, money and privacy, because a review is \
+the last check before a change a revert cannot undo (n=0 run)."""
+
+[[rule]]
+id = "mechanical-large"
+when = { kind = ["mechanical"], size = ["large"] }
+route = { harness = "claude-code", model = "sonnet", effort = "high" }
+because = """\
+A large mechanical change starts on Sonnet, not Haiku. On one project, large sweeps ran on Sonnet and their Opus reviews still found defects in untyped \
+surfaces, wires and assertions (two sweeps; not counted), and no Haiku step \
+is on record (n=0)."""
+
+[[rule]]
+id = "mechanical"
+when = { kind = ["mechanical"] }
+route = { harness = "claude-code", model = "haiku" }
+because = """\
+Small and medium mechanical edits go to Haiku (n=0). One on a \
+security, money, privacy, production or irreversible path also ends in the Opus review of \
+[review]."""
+
+[[rule]]
+id = "build-settled"
+when = { kind = ["build", "verify", "docs"], novelty = ["settled", "new-pattern"] }
+route = { harness = "claude-code", model = "sonnet", effort = "high" }
+because = """\
+Sonnet builds well to a settled design with crisp acceptance tests: six Sonnet build steps on \
+record passed the coordinator's verification first time in 5 of 6 (n=6), and the sixth passed \
+after two hygiene fixes. On one security track, none of 7 steps had a \
+defect in its design or its fit to the design; the slips (2 of 7) were environment hygiene, which \
+[gate] checks. Size does not raise the tier: the largest, S (132 tool calls, shared files, the \
+schema), passed first time (1 of 1, n=1). Risky and new-pattern steps end in the Opus review of \
+[review]."""
+
+[[rule]]
+id = "fallback"
+route = { harness = "claude-code", model = "sonnet", effort = "high" }
+because = """\
+No rule matched, usually because the brief has no ## profile or lacks its kind or novelty; route \
+names the missing fields. Sonnet, gated and reviewed by risk like any cheaper step, as docs/06 \
+§8.2 has it (n=0)."""
+
+# --------------------------------------------------------------------------------------------------
+# The review a cheaper model's step ends in: when its route is below the top, its kind is not
+# `search`, and any of its risks is in when_risk or its novelty is in when_novelty. A rule may carry
+# its own `review` instead, of the same shape, with `always = true` to apply it to every step.
+[review]
+route = { harness = "claude-code", model = "opus", effort = "high" }
+when_risk = ["security", "money", "privacy", "production", "irreversible"]
+when_novelty = ["new-pattern"]
+what = """\
+a short read of the step's diff against its brief's ## scope and ## exit, recorded as a claim on \
+the step's Experiment; it never pushes, and for an irreversible change it comes before the act"""
+because = """\
+A cheaper model's step on a risky path or a new pattern ends in an Opus review. production and \
+irreversible: as for rule verify-risky (n=0 run). new-pattern: one project's \
+owner chose a per-part Opus review for the first part of each new pattern, which later parts \
+copy, because that project's reviews found defects there that the Sonnet self-check missed \
+(not counted). Environment hygiene alone does not call for a model's review: \
+[gate] catches it."""
+
+# --------------------------------------------------------------------------------------------------
+# The coordinator's mechanical gate before a merge, for every step that commits, on any model.
+[gate]
+kinds = ["build", "docs", "mechanical"]
+checks = [
+  "the step's exit re-run from a clean tree, lints at warnings-as-errors and the formatter's check included",
+  "fixtures and test data name no real person, repository, host or account",
+  "every changed, loosened or removed test assertion listed with its reason",
+  "nothing the step started still runs unless its handoff's ## running names it",
+]
+because = """\
+Environment-hygiene risks call for this mechanical gate, run by the coordinator, not for a \
+model's review. The slips on record were hygiene: one step named a real repository in its fixtures \
+and skipped clippy after its last fix, both caught by the coordinator's re-run (1 of 6 steps, n=6); \
+on one security track, a step ordered a test helper's calls wrongly and reused another track's build \
+artifacts (2 of its 3 exit runs). One project's every-part assertion-diff guard and Sonnet \
+self-check are the same remedy. It applies on every model \
+because agents of every model left processes running on 2026-10-15/16."""
+
+# --------------------------------------------------------------------------------------------------
+# Escalation (docs/06 §8.3). When the track's last step ran below the top and any of these holds,
+# the next step's route moves one tier up ([tiers]; a model not in tiers.models goes to the top).
+# Only the next step: the one after it is routed by the table again. A pinned project is at the
+# top already, so nothing changes there. Each reason names the measurement, question or commit.
+#   exit_failures  the last step's Measurement exit_failures is at least this. It counts the exit
+#                  runs the step itself failed (its code, its tests, its environment), not those
+#                  failed by the machine, a lock or another agent (the recorder's rule, §8.4).
+#   question       "unanswered": the last step opened a question in the track that has no answer
+#                  when route is asked; "any": answered or not; "off".
+#   outside_scope  a commit in the last handoff's ## commits (at most max_commits, read with
+#                  git diff-tree --name-only) touches a file outside the brief's ## scope.
+[escalate]
+exit_failures = 2
+question = "unanswered"
+outside_scope = true
+max_commits = 10
+because = """\
+A cheaper model that fails its exit twice, meets an open matter, or strays outside its scope hands \
+its track's next step up a tier. Kept from docs/06 §8.3, with one departure: a question the \
+coordinator answered before the next step began no longer escalates, since the answer settles \
+what the cheaper model met, and agents ask through question nodes as a matter of course. \
+The thresholds rest on little: of 7 cheaper-model builds on record the rule would have fired on \
+one (a security track with 2 failures of its own, whose third run passed), and no \
+escalated step's outcome is recorded (n=0)."""
+
+# ==================================================================================================
+# A project's own table: ~/.config/vybelog/route/<project>.toml, written at install when the
+# project's owner asks for one. The same
+# shape, with `version` required and `because` naming the decision that set the file. A project
+# may have a [pin] and [[rule]]s, each rule with its `because`; [profile], [tiers], [review],
+# [gate] and [escalate] are the defaults' in version 1 and are refused in a project file.
+# A project rule may also carry `finish`: the route that completes the step when its harness stops
+# before the handoff (a quota, a crash), from the step's last commit and notes.
+# Pacing (a project's agents-at-a-time cap) is a decision in the graph, not a route.
+#
+# An example project's, pinning one model for every step, with a trial of another harness as a route:
+#
+#   version = 1
+#   because = "dec-...: Opus for every step, cheaper models only by opt-in for searches and mechanical edits"
+#
+#   [pin]
+#   harness = "claude-code"
+#   model = "opus"
+#   effort = "high"
+#   except = ["search", "mechanical"]   # these kinds keep the defaults' route: Haiku (Sonnet when
+#                                       # large), with the gate, and the Opus review by risk
+#   because = "dec-..."
+#
+#   # The builds of one track go to agy, run as `agy -p <prompt> <flags>`, each ended by an Opus reviewer
+#   # on Claude Code. Project rules are tried first and are not pinned.
+#   [[rule]]
+#   id = "trial-agy"
+#   when = { track = ["trial"], kind = ["build"] }
+#   route = { harness = "agy", model = "gemini-4-argon", effort = "high", flags = "--model gemini-4-argon --effort high" }
+#   review = { always = true, route = { harness = "claude-code", model = "opus", effort = "high" }, what = "the step's tests checked against the acceptance cases its brief names" }
+#   finish = { harness = "claude-code", model = "opus", effort = "high" }
+#   because = "dec-...: the agy trial. One agy run stopped at its quota mid-step and an Opus finisher completed it (1 of 1, n=1)."

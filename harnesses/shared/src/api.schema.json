@@ -1,0 +1,2268 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ApiSchema",
+  "description": "Every type the API returns, for the schema (`tests/api_schema.rs`).",
+  "type": "object",
+  "properties": {
+    "agent_track": {
+      "$ref": "#/$defs/AgentTrackDto"
+    },
+    "branches": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/BranchDto"
+      }
+    },
+    "broken": {
+      "$ref": "#/$defs/BrokenDto"
+    },
+    "claims": {
+      "$ref": "#/$defs/Page7"
+    },
+    "contradictions": {
+      "$ref": "#/$defs/Page6"
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/EdgeDto"
+      }
+    },
+    "error": {
+      "$ref": "#/$defs/ErrorDto"
+    },
+    "event": {
+      "$ref": "#/$defs/EventDto"
+    },
+    "evidence": {
+      "$ref": "#/$defs/Page4"
+    },
+    "history": {
+      "$ref": "#/$defs/Page3"
+    },
+    "hops": {
+      "$ref": "#/$defs/TraversalDto"
+    },
+    "inbox": {
+      "$ref": "#/$defs/InboxDto"
+    },
+    "lock_event": {
+      "$ref": "#/$defs/LockEventDto"
+    },
+    "machine": {
+      "$ref": "#/$defs/MachineDto"
+    },
+    "node": {
+      "$ref": "#/$defs/NodeView"
+    },
+    "nodes": {
+      "$ref": "#/$defs/Page2"
+    },
+    "owed": {
+      "$ref": "#/$defs/Page9"
+    },
+    "owed_item": {
+      "$ref": "#/$defs/OwedDto"
+    },
+    "path": {
+      "$ref": "#/$defs/PathDto"
+    },
+    "pushes": {
+      "$ref": "#/$defs/Page10"
+    },
+    "released": {
+      "$ref": "#/$defs/ReleasedDto"
+    },
+    "resources": {
+      "$ref": "#/$defs/ResourcesDto"
+    },
+    "resources_check": {
+      "$ref": "#/$defs/CheckDto"
+    },
+    "resources_write": {
+      "$ref": "#/$defs/WriteDto"
+    },
+    "search": {
+      "$ref": "#/$defs/Page"
+    },
+    "status": {
+      "$ref": "#/$defs/StatusDto"
+    },
+    "story": {
+      "$ref": "#/$defs/StoryDto"
+    },
+    "track": {
+      "$ref": "#/$defs/TrackDto"
+    },
+    "tracks": {
+      "$ref": "#/$defs/Page8"
+    },
+    "written": {
+      "$ref": "#/$defs/WrittenDto"
+    }
+  },
+  "required": [
+    "status",
+    "search",
+    "node",
+    "nodes",
+    "history",
+    "evidence",
+    "inbox",
+    "claims",
+    "contradictions",
+    "tracks",
+    "track",
+    "owed",
+    "owed_item",
+    "pushes",
+    "branches",
+    "agent_track",
+    "event",
+    "lock_event",
+    "machine",
+    "resources",
+    "resources_check",
+    "resources_write",
+    "written",
+    "released",
+    "broken",
+    "hops",
+    "path",
+    "story",
+    "edges",
+    "error"
+  ],
+  "$defs": {
+    "AgentTrackDto": {
+      "description": "The track an agent's writes land on, decided as a write's would be.",
+      "type": "object",
+      "properties": {
+        "agent": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "source": {
+          "description": "Which rule decided it: `bound by resume`, `matched to your role`, `none`.",
+          "type": "string"
+        },
+        "track": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "agent",
+        "role",
+        "source"
+      ]
+    },
+    "BeliefDto": {
+      "description": "A claim, decision or open question that matched a search.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "method": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "n": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64"
+        },
+        "node_type": {
+          "type": "string"
+        },
+        "rationale": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sigma": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "text": {
+          "type": "string"
+        },
+        "written": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "node_type",
+        "text"
+      ]
+    },
+    "BranchDto": {
+      "type": "object",
+      "properties": {
+        "ahead": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "BrokenDto": {
+      "description": "What breaking a lock did, or would do without `force`.",
+      "type": "object",
+      "properties": {
+        "left_alone": {
+          "description": "A holder was left alone whatever `force` said.",
+          "type": "boolean"
+        },
+        "lines": {
+          "description": "One line for each holder: cleared, cut off, would be cut off, left alone.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "refused": {
+          "description": "A live holder was not cut off, for want of `force`.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "lines",
+        "refused",
+        "left_alone"
+      ]
+    },
+    "CheckDto": {
+      "description": "A proposed table, checked by the lock crate's own parser.",
+      "type": "object",
+      "properties": {
+        "cpu": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CpuDto"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "described": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "effect": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EffectDto"
+          }
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ResourceDto"
+          }
+        }
+      },
+      "required": [
+        "resources",
+        "described",
+        "effect"
+      ]
+    },
+    "ClaimDto": {
+      "type": "object",
+      "properties": {
+        "config_id": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "method": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "metric": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "n": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64"
+        },
+        "sigma": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "status": {
+          "description": "Derived: `active`, `superseded`, `retracted`, ...",
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "written": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "kind",
+        "status",
+        "config_id"
+      ]
+    },
+    "ContradictionDto": {
+      "type": "object",
+      "properties": {
+        "claim_a": {
+          "type": "string"
+        },
+        "claim_b": {
+          "type": "string"
+        },
+        "config_a": {
+          "type": "string"
+        },
+        "config_b": {
+          "type": "string"
+        },
+        "cross_config": {
+          "description": "The two sides hold under different configurations.",
+          "type": "boolean"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text_a": {
+          "type": "string"
+        },
+        "text_b": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "claim_a",
+        "text_a",
+        "config_a",
+        "claim_b",
+        "text_b",
+        "config_b",
+        "cross_config"
+      ]
+    },
+    "CpuDto": {
+      "description": "`cpu`'s pool, by core.",
+      "type": "object",
+      "properties": {
+        "cores": {
+          "description": "The machine's cores, each as its CPUs.",
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0
+            }
+          }
+        },
+        "max_temp_c": {
+          "description": "No new grant at this package temperature or more; 0 is no gate.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "pool": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          }
+        },
+        "reserved": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          }
+        },
+        "temp_c": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        }
+      },
+      "required": [
+        "pool",
+        "reserved",
+        "cores",
+        "max_temp_c"
+      ]
+    },
+    "DirectiveDto": {
+      "description": "A directive standing for a track: shown until the track's next handoff.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "track": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "track",
+        "text"
+      ]
+    },
+    "EdgeDto": {
+      "description": "An edge, with its reason and its voidings (the explorer's edge inspector).",
+      "type": "object",
+      "properties": {
+        "dst": {
+          "type": "string"
+        },
+        "etype": {
+          "type": "string"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "src": {
+          "type": "string"
+        },
+        "voidings": {
+          "description": "Each time it was voided as a mistake: none while it stands.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/VoidingDto"
+          }
+        }
+      },
+      "required": [
+        "etype",
+        "src",
+        "dst",
+        "voidings"
+      ]
+    },
+    "EdgeGroup": {
+      "description": "A node's edges of one type and direction.",
+      "type": "object",
+      "properties": {
+        "count": {
+          "description": "How many there are, of which at most [`GROUP_SHOWN`] are listed.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "direction": {
+          "type": "string"
+        },
+        "etype": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NeighbourDto"
+          }
+        }
+      },
+      "required": [
+        "etype",
+        "direction",
+        "count",
+        "items"
+      ]
+    },
+    "EdgeRef": {
+      "description": "An edge a watched node asserted that changes how another is read.",
+      "type": "object",
+      "properties": {
+        "etype": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "etype",
+        "to"
+      ]
+    },
+    "EffectDto": {
+      "description": "What a proposed table would do to the holds and requests there are now.",
+      "type": "object",
+      "properties": {
+        "capacity": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "could_grant": {
+          "description": "Waiting requests the new table could grant at once.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "held": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "name": {
+          "type": "string"
+        },
+        "never": {
+          "description": "Waiting requests the new table can never grant: they end.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "over": {
+          "description": "Held above the new capacity: no new grant until holders let go.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "name",
+        "held",
+        "capacity",
+        "over",
+        "could_grant",
+        "never"
+      ]
+    },
+    "ErrorDto": {
+      "description": "What a refused or failed request returns.",
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "error"
+      ]
+    },
+    "EventDto": {
+      "description": "A node as the event stream reports it (`event: node`).",
+      "type": "object",
+      "properties": {
+        "edges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EdgeRef"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "mark": {
+          "description": "`brief`, `handoff`, `close`, `directive`, `push` or `outcome`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "project": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text": {
+          "type": "string"
+        },
+        "track": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "writer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "written": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "written",
+        "text",
+        "edges"
+      ]
+    },
+    "EvidenceDto": {
+      "type": "object",
+      "properties": {
+        "detail": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "node_type": {
+          "type": "string"
+        },
+        "via": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "via",
+        "id",
+        "node_type",
+        "detail"
+      ]
+    },
+    "HistoryStepDto": {
+      "description": "One step of a supersession chain (the explorer's Lineage).",
+      "type": "object",
+      "properties": {
+        "depth": {
+          "description": "Negative towards newer beliefs, positive towards older ones.",
+          "type": "integer",
+          "format": "int32"
+        },
+        "etype": {
+          "type": "string"
+        },
+        "newer_id": {
+          "type": "string"
+        },
+        "older_id": {
+          "type": "string"
+        },
+        "older_text": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "voided": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/VoidingDto"
+          }
+        }
+      },
+      "required": [
+        "depth",
+        "etype",
+        "newer_id",
+        "older_id",
+        "older_text",
+        "reason",
+        "voided"
+      ]
+    },
+    "HoldDto": {
+      "description": "One holding or request on the machine (docs/06 §5).",
+      "type": "object",
+      "properties": {
+        "agent": {
+          "type": "string"
+        },
+        "expect_min": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "flags": {
+          "description": "`OVERDUE (...)` past the minutes its holder expected, `IDLE (...)` while\nothers wait: the lock crate's own flags, as `vybelog lock list` marks them.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "holder": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "note": {
+          "description": "What a waiting request waits on.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "since": {
+          "description": "When it was granted, or asked for while it waits.",
+          "type": "string"
+        },
+        "state": {
+          "description": "`held` or `waiting`.",
+          "type": "string"
+        },
+        "status": {
+          "description": "`held`, `waiting`, `dead`, `orphaned` or `unknown` (another pid namespace).",
+          "type": "string"
+        },
+        "track": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "weight": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "name",
+        "holder",
+        "agent",
+        "purpose",
+        "weight",
+        "state",
+        "status",
+        "since",
+        "flags"
+      ]
+    },
+    "InboxDto": {
+      "description": "What needs a person (the Inbox).",
+      "type": "object",
+      "properties": {
+        "contradictions": {
+          "$ref": "#/$defs/Page6"
+        },
+        "directives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DirectiveDto"
+          }
+        },
+        "pushes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PushDto"
+          }
+        },
+        "questions": {
+          "$ref": "#/$defs/Page5"
+        }
+      },
+      "required": [
+        "questions",
+        "contradictions",
+        "directives",
+        "pushes"
+      ]
+    },
+    "LockEventDto": {
+      "description": "A holding that began, changed or ended (`event: lock`, without an id: tier-0\nis read where it lives, not replayed).",
+      "type": "object",
+      "properties": {
+        "agent": {
+          "type": "string"
+        },
+        "holder": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "state": {
+          "description": "`held`, `waiting` or `released`.",
+          "type": "string"
+        },
+        "weight": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "name",
+        "holder",
+        "agent",
+        "purpose",
+        "weight",
+        "state"
+      ]
+    },
+    "MachineDto": {
+      "description": "The machine: holds, recorded processes, and the counted resources' summaries.",
+      "type": "object",
+      "properties": {
+        "holds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HoldDto"
+          }
+        },
+        "lines": {
+          "description": "`lock list`'s lines, OVERDUE, IDLE, DEAD and ORPHANED marked.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lock_dir": {
+          "type": "string"
+        },
+        "running": {
+          "description": "`vybelog running`'s lines; a stop command is shown, never run.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "running_dir": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "summaries": {
+          "description": "A line per counted resource, the figure held never capped (OW-1).",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "holds",
+        "lines",
+        "running",
+        "summaries",
+        "lock_dir"
+      ]
+    },
+    "NeighbourDto": {
+      "description": "One edge touching a node.",
+      "type": "object",
+      "properties": {
+        "direction": {
+          "description": "`out` when the node is the source, `in` when it is the destination.",
+          "type": "string"
+        },
+        "etype": {
+          "type": "string"
+        },
+        "other": {
+          "$ref": "#/$defs/NodeDto"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "voided": {
+          "description": "Why it was voided, when it was asserted by mistake.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "direction",
+        "etype",
+        "other"
+      ]
+    },
+    "NodeDto": {
+      "description": "A node, as a reader recognises it.",
+      "type": "object",
+      "properties": {
+        "detail": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "node_type": {
+          "type": "string"
+        },
+        "state": {
+          "description": "Its lifecycle: `active`, `superseded`, `retracted`, `open`, `answered`, ...",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "node_type",
+        "label",
+        "state",
+        "detail"
+      ]
+    },
+    "NodeView": {
+      "description": "A node and its edges, grouped (the explorer's Focus).",
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "string"
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EdgeGroup"
+          }
+        },
+        "more_available": {
+          "description": "Whether the node has more edges than the read fetched.",
+          "type": "boolean"
+        },
+        "node": {
+          "$ref": "#/$defs/NodeDto"
+        },
+        "tracks": {
+          "description": "The tracks it was written on: where its story is.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "withheld": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "node",
+        "groups",
+        "more_available",
+        "withheld",
+        "at",
+        "tracks"
+      ]
+    },
+    "NoteDto": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "writer": {
+          "type": "string"
+        },
+        "written": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "written",
+        "writer"
+      ]
+    },
+    "OwedDto": {
+      "description": "An owed item (docs/07), with its state derived.",
+      "type": "object",
+      "properties": {
+        "areas": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "left_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "n": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "ow": {
+          "description": "`OW-<n>`.",
+          "type": "string"
+        },
+        "state": {
+          "description": "`open`, `returned`, `on-track`, `waiting`, `done`, `closed` or `replaced`.",
+          "type": "string"
+        },
+        "state_detail": {
+          "description": "What the state names: the tracks, what it waits on, what did or closed it.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "text": {
+          "type": "string"
+        },
+        "tracks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "trigger": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "n",
+        "ow",
+        "id",
+        "text",
+        "areas",
+        "state",
+        "state_detail",
+        "tracks"
+      ]
+    },
+    "Page": {
+      "description": "One page of a list, read at the commit `at`.",
+      "type": "object",
+      "properties": {
+        "at": {
+          "description": "The commit every page of this list is read at.",
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BeliefDto"
+          }
+        },
+        "more_available": {
+          "description": "On the last page: whether the read's window held more than it returned.",
+          "type": "boolean"
+        },
+        "next": {
+          "description": "The cursor of the next page, or `null` on the last.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "withheld": {
+          "description": "On the last page: ids the window fetched but could not hold.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "items",
+        "more_available",
+        "withheld",
+        "at"
+      ]
+    },
+    "Page10": {
+      "description": "One page of a list, read at the commit `at`.",
+      "type": "object",
+      "properties": {
+        "at": {
+          "description": "The commit every page of this list is read at.",
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PushDto"
+          }
+        },
+        "more_available": {
+          "description": "On the last page: whether the read's window held more than it returned.",
+          "type": "boolean"
+        },
+        "next": {
+          "description": "The cursor of the next page, or `null` on the last.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "withheld": {
+          "description": "On the last page: ids the window fetched but could not hold.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "items",
+        "more_available",
+        "withheld",
+        "at"
+      ]
+    },
+    "Page2": {
+      "description": "One page of a list, read at the commit `at`.",
+      "type": "object",
+      "properties": {
+        "at": {
+          "description": "The commit every page of this list is read at.",
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NodeDto"
+          }
+        },
+        "more_available": {
+          "description": "On the last page: whether the read's window held more than it returned.",
+          "type": "boolean"
+        },
+        "next": {
+          "description": "The cursor of the next page, or `null` on the last.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "withheld": {
+          "description": "On the last page: ids the window fetched but could not hold.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "items",
+        "more_available",
+        "withheld",
+        "at"
+      ]
+    },
+    "Page3": {
+      "description": "One page of a list, read at the commit `at`.",
+      "type": "object",
+      "properties": {
+        "at": {
+          "description": "The commit every page of this list is read at.",
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HistoryStepDto"
+          }
+        },
+        "more_available": {
+          "description": "On the last page: whether the read's window held more than it returned.",
+          "type": "boolean"
+        },
+        "next": {
+          "description": "The cursor of the next page, or `null` on the last.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "withheld": {
+          "description": "On the last page: ids the window fetched but could not hold.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "items",
+        "more_available",
+        "withheld",
+        "at"
+      ]
+    },
+    "Page4": {
+      "description": "One page of a list, read at the commit `at`.",
+      "type": "object",
+      "properties": {
+        "at": {
+          "description": "The commit every page of this list is read at.",
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EvidenceDto"
+          }
+        },
+        "more_available": {
+          "description": "On the last page: whether the read's window held more than it returned.",
+          "type": "boolean"
+        },
+        "next": {
+          "description": "The cursor of the next page, or `null` on the last.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "withheld": {
+          "description": "On the last page: ids the window fetched but could not hold.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "items",
+        "more_available",
+        "withheld",
+        "at"
+      ]
+    },
+    "Page5": {
+      "description": "One page of a list, read at the commit `at`.",
+      "type": "object",
+      "properties": {
+        "at": {
+          "description": "The commit every page of this list is read at.",
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/QuestionDto"
+          }
+        },
+        "more_available": {
+          "description": "On the last page: whether the read's window held more than it returned.",
+          "type": "boolean"
+        },
+        "next": {
+          "description": "The cursor of the next page, or `null` on the last.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "withheld": {
+          "description": "On the last page: ids the window fetched but could not hold.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "items",
+        "more_available",
+        "withheld",
+        "at"
+      ]
+    },
+    "Page6": {
+      "description": "One page of a list, read at the commit `at`.",
+      "type": "object",
+      "properties": {
+        "at": {
+          "description": "The commit every page of this list is read at.",
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ContradictionDto"
+          }
+        },
+        "more_available": {
+          "description": "On the last page: whether the read's window held more than it returned.",
+          "type": "boolean"
+        },
+        "next": {
+          "description": "The cursor of the next page, or `null` on the last.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "withheld": {
+          "description": "On the last page: ids the window fetched but could not hold.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "items",
+        "more_available",
+        "withheld",
+        "at"
+      ]
+    },
+    "Page7": {
+      "description": "One page of a list, read at the commit `at`.",
+      "type": "object",
+      "properties": {
+        "at": {
+          "description": "The commit every page of this list is read at.",
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ClaimDto"
+          }
+        },
+        "more_available": {
+          "description": "On the last page: whether the read's window held more than it returned.",
+          "type": "boolean"
+        },
+        "next": {
+          "description": "The cursor of the next page, or `null` on the last.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "withheld": {
+          "description": "On the last page: ids the window fetched but could not hold.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "items",
+        "more_available",
+        "withheld",
+        "at"
+      ]
+    },
+    "Page8": {
+      "description": "One page of a list, read at the commit `at`.",
+      "type": "object",
+      "properties": {
+        "at": {
+          "description": "The commit every page of this list is read at.",
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TrackSummaryDto"
+          }
+        },
+        "more_available": {
+          "description": "On the last page: whether the read's window held more than it returned.",
+          "type": "boolean"
+        },
+        "next": {
+          "description": "The cursor of the next page, or `null` on the last.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "withheld": {
+          "description": "On the last page: ids the window fetched but could not hold.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "items",
+        "more_available",
+        "withheld",
+        "at"
+      ]
+    },
+    "Page9": {
+      "description": "One page of a list, read at the commit `at`.",
+      "type": "object",
+      "properties": {
+        "at": {
+          "description": "The commit every page of this list is read at.",
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OwedDto"
+          }
+        },
+        "more_available": {
+          "description": "On the last page: whether the read's window held more than it returned.",
+          "type": "boolean"
+        },
+        "next": {
+          "description": "The cursor of the next page, or `null` on the last.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "withheld": {
+          "description": "On the last page: ids the window fetched but could not hold.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "items",
+        "more_available",
+        "withheld",
+        "at"
+      ]
+    },
+    "PathDto": {
+      "description": "The shortest path between two nodes, within its depth.",
+      "type": "object",
+      "properties": {
+        "found": {
+          "type": "boolean"
+        },
+        "from": {
+          "$ref": "#/$defs/NodeDto"
+        },
+        "max_depth": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "steps": {
+          "description": "From the first step after `from` to `to`.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PathStepDto"
+          }
+        },
+        "timed_out": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "from",
+        "found",
+        "steps",
+        "max_depth",
+        "timed_out"
+      ]
+    },
+    "PathStepDto": {
+      "description": "One step of a path.",
+      "type": "object",
+      "properties": {
+        "etype": {
+          "description": "The edge stepped along to reach it.",
+          "type": "string"
+        },
+        "forward": {
+          "description": "Along the edge, source to destination; false is against it.",
+          "type": "boolean"
+        },
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "node_type": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "node_type",
+        "label",
+        "etype",
+        "forward"
+      ]
+    },
+    "PushDto": {
+      "description": "An entry ready to push.",
+      "type": "object",
+      "properties": {
+        "after": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "beyond": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "branch": {
+          "type": "string"
+        },
+        "checks": {
+          "type": "string"
+        },
+        "commit": {
+          "type": "string"
+        },
+        "cycle": {
+          "type": "boolean"
+        },
+        "id": {
+          "type": "string"
+        },
+        "repo": {
+          "type": "string"
+        },
+        "state": {
+          "description": "`pending`, `pushed`, `moved` (with `beyond`), or `unknown`.",
+          "type": "string"
+        },
+        "track": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "waits": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "writer": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "repo",
+        "branch",
+        "commit",
+        "checks",
+        "after",
+        "state",
+        "writer",
+        "waits",
+        "cycle"
+      ]
+    },
+    "QuestionDto": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "written": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "text"
+      ]
+    },
+    "ReachedDto": {
+      "description": "A node a traversal reached (docs/08 §4.4).",
+      "type": "object",
+      "properties": {
+        "depth": {
+          "description": "Hops from the start: its least.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "node_type": {
+          "type": "string"
+        },
+        "written": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "node_type",
+        "label",
+        "depth"
+      ]
+    },
+    "ReleasedDto": {
+      "description": "Holdings a release ended, as `vybelog lock release` prints them.",
+      "type": "object",
+      "properties": {
+        "released": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "released"
+      ]
+    },
+    "ResourceDto": {
+      "description": "One declared resource, resolved for this machine, with its use now.",
+      "type": "object",
+      "properties": {
+        "capacity": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "check_available": {
+          "description": "Granted only while MemAvailable covers the weight plus `reserve`.",
+          "type": "boolean"
+        },
+        "free": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "held": {
+          "description": "Held now, not capped at the capacity.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "holders": {
+          "description": "The agents holding it.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "name": {
+          "type": "string"
+        },
+        "over": {
+          "description": "Held above the capacity, after a cut.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "queued": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "reserve": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "unit": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "capacity",
+        "unit",
+        "check_available",
+        "reserve",
+        "held",
+        "free",
+        "over",
+        "queued",
+        "holders"
+      ]
+    },
+    "ResourcesDto": {
+      "description": "The lock table in force (docs/08 §5.3).",
+      "type": "object",
+      "properties": {
+        "builtin_text": {
+          "description": "The built-in table as the text of a file: where an edit starts when there\nis no file, since a file replaces the built-in table whole.",
+          "type": "string"
+        },
+        "cpu": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CpuDto"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "described": {
+          "description": "`vybelog lock check`'s lines.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "hash": {
+          "description": "The file's content hash, which a write names; `none` for no file.",
+          "type": "string"
+        },
+        "lock_dir": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "problem": {
+          "description": "Why the file is not in force, when it does not parse.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ResourceDto"
+          }
+        },
+        "running_dir": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "description": "`file`, or `built-in` where there is none.",
+          "type": "string"
+        },
+        "text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "source",
+        "path",
+        "hash",
+        "builtin_text",
+        "resources",
+        "described",
+        "lock_dir"
+      ]
+    },
+    "SectionDto": {
+      "description": "A marked section of a brief: `## constraints`, `## order`, ...",
+      "type": "object",
+      "properties": {
+        "body": {
+          "type": "string"
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "body"
+      ]
+    },
+    "StatusDto": {
+      "description": "The counts the status item shows.",
+      "type": "object",
+      "properties": {
+        "agent": {
+          "description": "The agent asked about, and its track.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "at": {
+          "description": "The head commit: a watch started here sees what is written next.",
+          "type": "string"
+        },
+        "contradictions": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "directives": {
+          "description": "Directives standing for that track.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "holds": {
+          "description": "What that agent holds now, by name (`heavy`, `cpu`, `vm`, ...).",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "open_questions": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "owed_open": {
+          "description": "Open owed items; only for a project.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint",
+          "minimum": 0
+        },
+        "project": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ready": {
+          "description": "The graph answered.",
+          "type": "boolean"
+        },
+        "track": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "ready",
+        "at",
+        "open_questions",
+        "contradictions",
+        "directives",
+        "holds"
+      ]
+    },
+    "StoryDto": {
+      "description": "A track's nodes, oldest first.",
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StoryItemDto"
+          }
+        },
+        "more": {
+          "description": "There were more than were read.",
+          "type": "boolean"
+        },
+        "track": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "track",
+        "items",
+        "more"
+      ]
+    },
+    "StoryItemDto": {
+      "description": "A node of a track's story.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "mark": {
+          "description": "`brief`, `handoff`, `close`, `directive`, `push` or `outcome`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "node_type": {
+          "type": "string"
+        },
+        "written": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "node_type",
+        "label",
+        "written"
+      ]
+    },
+    "TrackDto": {
+      "description": "One track in full.",
+      "type": "object",
+      "properties": {
+        "brief": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NoteDto"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "closed_by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NoteDto"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "directives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DirectiveDto"
+          }
+        },
+        "handoffs": {
+          "description": "Oldest first.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NoteDto"
+          }
+        },
+        "name": {
+          "type": "string"
+        },
+        "open": {
+          "type": "boolean"
+        },
+        "sections": {
+          "description": "The brief's marked sections.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SectionDto"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "open",
+        "sections",
+        "handoffs",
+        "directives"
+      ]
+    },
+    "TrackSummaryDto": {
+      "description": "One open track, in a list.",
+      "type": "object",
+      "properties": {
+        "brief": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "handoffs": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "last_handoff": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "last_handoff_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "last_write": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "open_questions": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "name",
+        "handoffs",
+        "open_questions"
+      ]
+    },
+    "TraversalDto": {
+      "description": "What a traversal reached, nearest first, and what it left out.",
+      "type": "object",
+      "properties": {
+        "cap": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "cut": {
+          "description": "The cap left some out: the farthest.",
+          "type": "boolean"
+        },
+        "depth": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WalkedDto"
+          }
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ReachedDto"
+          }
+        },
+        "reached": {
+          "description": "How many it reached before the cap.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "timed_out": {
+          "description": "The time limit cut it: nothing was read.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "nodes",
+        "edges",
+        "reached",
+        "cut",
+        "timed_out",
+        "depth",
+        "cap"
+      ]
+    },
+    "VoidingDto": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "string"
+        },
+        "by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "reason",
+        "at"
+      ]
+    },
+    "WalkedDto": {
+      "description": "An edge between two nodes a traversal reached.",
+      "type": "object",
+      "properties": {
+        "dst": {
+          "type": "string"
+        },
+        "etype": {
+          "type": "string"
+        },
+        "src": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "src",
+        "dst",
+        "etype"
+      ]
+    },
+    "WriteDto": {
+      "description": "A table written: the decision recording it, and the new hash.",
+      "type": "object",
+      "properties": {
+        "decision": {
+          "type": "string"
+        },
+        "effect": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EffectDto"
+          }
+        },
+        "hash": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "decision",
+        "hash",
+        "effect"
+      ]
+    },
+    "WrittenDto": {
+      "description": "A graph write from the interface: the tool's own text, and the node it wrote.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The node the write made, when it made one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text": {
+          "description": "What the tool said, as a model calling it would read it.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ]
+    }
+  }
+}

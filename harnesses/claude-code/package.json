@@ -1,0 +1,22 @@
+{
+  "name": "vybelog-claude-code",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "vybelog's Claude Code mod: the interface, and what the hooks cannot do (docs/09).",
+  "license": "AGPL-3.0-only",
+  "dependencies": {
+    "@vybelog/harness": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "1.3.5",
+    "typescript": "5.9.3"
+  },
+  "scripts": {
+    "sync": "bun scripts/sync-shared.ts",
+    "test": "bun test ./test && claude plugin test plugin",
+    "check": "tsc -p tsconfig.json && tsc -p tsconfig.bun.json && claude plugin validate plugin",
+    "e2e": "VYBELOG_E2E=1 bun test ./test/e2e"
+  },
+  "claudeCode": "2.1.311"
+}

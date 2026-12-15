@@ -1,0 +1,5 @@
+# Solid JSX for OpenTUI, compiled as opencode compiles a TUI plugin.
+preload = ["@opentui/solid/preload"]
+
+[test]
+preload = ["@opentui/solid/preload"]

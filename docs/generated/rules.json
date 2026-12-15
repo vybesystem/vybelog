@@ -1,0 +1,273 @@
+{
+  "edges": [
+    {
+      "column": null,
+      "description": "This belief replaced that one.",
+      "dst": [
+        "Claim",
+        "Decision"
+      ],
+      "dst_claim_kind": null,
+      "edge": "supersedes",
+      "requires_reason": true,
+      "src": [
+        "Claim",
+        "Decision"
+      ],
+      "voidable": true
+    },
+    {
+      "column": null,
+      "description": "This belief was withdrawn by that one.",
+      "dst": [
+        "Claim",
+        "Decision"
+      ],
+      "dst_claim_kind": null,
+      "edge": "retracts",
+      "requires_reason": true,
+      "src": [
+        "Claim",
+        "Decision"
+      ],
+      "voidable": true
+    },
+    {
+      "column": null,
+      "description": "Two claims disagree and the disagreement is unresolved.",
+      "dst": [
+        "Claim"
+      ],
+      "dst_claim_kind": null,
+      "edge": "contradicts",
+      "requires_reason": true,
+      "src": [
+        "Claim"
+      ],
+      "voidable": true
+    },
+    {
+      "column": null,
+      "description": "A claim is qualified by a caveat.",
+      "dst": [
+        "Claim"
+      ],
+      "dst_claim_kind": "caveat",
+      "edge": "caveated-by",
+      "requires_reason": false,
+      "src": [
+        "Claim"
+      ],
+      "voidable": true
+    },
+    {
+      "column": null,
+      "description": "A claim rests on a measurement.",
+      "dst": [
+        "Measurement"
+      ],
+      "dst_claim_kind": null,
+      "edge": "measured-by",
+      "requires_reason": false,
+      "src": [
+        "Claim"
+      ],
+      "voidable": true
+    },
+    {
+      "column": null,
+      "description": "A claim was computed from an artifact or measurement, or follows from the claim, decision or question it cites.",
+      "dst": [
+        "Artifact",
+        "Measurement",
+        "Claim",
+        "Decision",
+        "Question"
+      ],
+      "dst_claim_kind": null,
+      "edge": "derived-from",
+      "requires_reason": false,
+      "src": [
+        "Claim"
+      ],
+      "voidable": true
+    },
+    {
+      "column": null,
+      "description": "An experiment produced a measurement.",
+      "dst": [
+        "Measurement"
+      ],
+      "dst_claim_kind": null,
+      "edge": "yields",
+      "requires_reason": false,
+      "src": [
+        "Experiment"
+      ],
+      "voidable": true
+    },
+    {
+      "column": null,
+      "description": "A claim or decision answers an open question.",
+      "dst": [
+        "Question"
+      ],
+      "dst_claim_kind": null,
+      "edge": "answers",
+      "requires_reason": false,
+      "src": [
+        "Claim",
+        "Decision"
+      ],
+      "voidable": true
+    },
+    {
+      "column": null,
+      "description": "A claim is an argument for a decision.",
+      "dst": [
+        "Decision"
+      ],
+      "dst_claim_kind": null,
+      "edge": "supports",
+      "requires_reason": false,
+      "src": [
+        "Claim"
+      ],
+      "voidable": true
+    },
+    {
+      "column": null,
+      "description": "An experiment probes a claim or question.",
+      "dst": [
+        "Claim",
+        "Question"
+      ],
+      "dst_claim_kind": null,
+      "edge": "tests",
+      "requires_reason": false,
+      "src": [
+        "Experiment"
+      ],
+      "voidable": true
+    },
+    {
+      "column": null,
+      "description": "A track's brief takes an owed item.",
+      "dst": [
+        "Claim"
+      ],
+      "dst_claim_kind": null,
+      "edge": "takes",
+      "requires_reason": false,
+      "src": [
+        "Decision"
+      ],
+      "voidable": true
+    },
+    {
+      "column": null,
+      "description": "An owed item waits on a question or on another owed item.",
+      "dst": [
+        "Claim",
+        "Question"
+      ],
+      "dst_claim_kind": null,
+      "edge": "waits-on",
+      "requires_reason": false,
+      "src": [
+        "Claim"
+      ],
+      "voidable": true
+    },
+    {
+      "column": null,
+      "description": "Anything can name the run that produced it.",
+      "dst": [
+        "Run"
+      ],
+      "dst_claim_kind": null,
+      "edge": "produced-by",
+      "requires_reason": false,
+      "src": [
+        "Decision",
+        "Claim",
+        "Question",
+        "Experiment",
+        "Measurement",
+        "Artifact",
+        "Agent",
+        "Run",
+        "Config"
+      ],
+      "voidable": false
+    },
+    {
+      "column": null,
+      "description": "A run was executed by an agent.",
+      "dst": [
+        "Agent"
+      ],
+      "dst_claim_kind": null,
+      "edge": "ran-as",
+      "requires_reason": false,
+      "src": [
+        "Run"
+      ],
+      "voidable": false
+    },
+    {
+      "column": "config_id",
+      "description": "A claim or experiment holds under a configuration. Mandatory, so it is stored as a column rather than as an edge row.",
+      "dst": [
+        "Config"
+      ],
+      "dst_claim_kind": null,
+      "edge": "under-config",
+      "requires_reason": false,
+      "src": [
+        "Claim",
+        "Experiment"
+      ],
+      "voidable": false
+    }
+  ],
+  "generated": "by `cargo test -p vybelog-core --test rules_snapshot`; do not edit",
+  "node_types": [
+    {
+      "description": "A choice made.",
+      "name": "Decision"
+    },
+    {
+      "description": "A belief held.",
+      "name": "Claim"
+    },
+    {
+      "description": "An open unknown.",
+      "name": "Question"
+    },
+    {
+      "description": "A procedure, planned or executed.",
+      "name": "Experiment"
+    },
+    {
+      "description": "One number with units.",
+      "name": "Measurement"
+    },
+    {
+      "description": "A commit, trace, log or fixture.",
+      "name": "Artifact"
+    },
+    {
+      "description": "A durable identity.",
+      "name": "Agent"
+    },
+    {
+      "description": "One container/session instance; immutable once ended.",
+      "name": "Run"
+    },
+    {
+      "description": "A configuration that claims hold under.",
+      "name": "Config"
+    }
+  ]
+}

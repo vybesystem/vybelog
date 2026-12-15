@@ -1,0 +1,115 @@
+# Checks and tests on every merge request and on main; on a tag vX.Y.Z, also the release:
+# the tarball scripts/package.sh builds, its SHA-256, and the CHANGELOG.md section as the notes.
+#
+# The end-to-end suites are not here: they drive real Claude Code and opencode sessions (docs/05 §2.1, §2.2), so
+# they run on a workstation before the tag is pushed (CONTRIBUTING.md, "Releasing").
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+/
+
+stages: [check, test, package, release]
+
+variables:
+  CARGO_HOME: $CI_PROJECT_DIR/.cargo
+  DOLT_VERSION: "2.3.3"
+  BUN_VERSION: "1.3.5"
+
+.rust:
+  image: rust:1-bookworm
+  cache:
+    key:
+      files: [Cargo.lock]
+    paths: [.cargo/registry, .cargo/git, target]
+
+lint:
+  extends: .rust
+  stage: check
+  script:
+    - cargo fmt --all --check
+    - cargo clippy --workspace --all-targets --features vybelog-graph/cli -- -D warnings
+
+version:
+  image: alpine:3.20
+  stage: check
+  script:
+    - apk add --no-cache bash
+    # The version agrees everywhere it is carried, and the changelog has its section.
+    - VERSION="$(bash scripts/version.sh)"
+    - awk -v v="$VERSION" '$1 == "##" && $2 == v { f = 1 } END { exit !f }' CHANGELOG.md
+
+test:rust:
+  extends: .rust
+  stage: test
+  variables:
+    VYBELOG_DOLT_DIR: $CI_PROJECT_DIR/.test/dolt
+    VYBELOG_DOLT_PORT: "3500"
+    VYBELOG_TEST_MYSQL_URL: mysql://root@127.0.0.1:3500
+    VYBELOG_RUNNING_DIR: $CI_PROJECT_DIR/.test/running
+    VYBELOG_LOCK_DIR: $CI_PROJECT_DIR/.test/lock
+    VYBELOG_ROUTE_DIR: $CI_PROJECT_DIR/.test/route
+  script:
+    # The tests drop and recreate databases, so they get a Dolt of their own, never on 3399 (CONTRIBUTING.md).
+    - curl -fsSL "https://github.com/dolthub/dolt/releases/download/v${DOLT_VERSION}/dolt-linux-amd64.tar.gz"
+      | tar xz -C /tmp
+    - install /tmp/dolt-linux-amd64/bin/dolt /usr/local/bin/dolt
+    - ./scripts/dolt-bootstrap.sh start
+    - cargo test --workspace --features vybelog-graph/cli
+
+test:harnesses:
+  image: oven/bun:$BUN_VERSION
+  stage: test
+  script:
+    - cd harnesses && bun install --frozen-lockfile
+    # The mod's own type check reads the types Claude Code lays beside the plugin when it loads it, and its `test`
+    # script runs `claude plugin`: those run with the e2e suites. Here, its scripts' and tests' types and its units.
+    - (cd shared && bun run check && bun test)
+    - (cd opencode && bun run check && bun test)
+    - (cd claude-code && bunx tsc -p tsconfig.bun.json && bun test ./test)
+
+package:
+  extends: .rust
+  stage: package
+  rules:
+    - if: $CI_COMMIT_TAG
+  script:
+    - curl -fsSL https://bun.sh/install | bash -s "bun-v${BUN_VERSION}"
+    - export PATH="$HOME/.bun/bin:$PATH"
+    - VERSION="$(./scripts/version.sh)"
+    - test "v$VERSION" = "$CI_COMMIT_TAG" || { echo "the tag $CI_COMMIT_TAG is not v$VERSION"; exit 1; }
+    - ./scripts/package.sh
+    - NAME="vybelog-$VERSION-linux-$(uname -m)"
+    - URL="$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/vybelog/$VERSION"
+    - |
+      for f in "$NAME.tar.gz" "$NAME.tar.gz.sha256"; do
+        curl --fail --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file "dist/$f" "$URL/$f"
+      done
+    - awk -v v="$VERSION" '$1 == "##" { if (p) exit; p = ($2 == v); next } p' CHANGELOG.md > dist/notes.md
+    - printf 'VERSION=%s\nNAME=%s\nURL=%s\n' "$VERSION" "$NAME" "$URL" > release.env
+  artifacts:
+    paths: [dist/]
+    reports:
+      dotenv: release.env
+
+release:
+  stage: release
+  image: registry.gitlab.com/gitlab-org/cli:latest
+  rules:
+    - if: $CI_COMMIT_TAG
+  needs: [package]
+  script:
+    - echo "releasing vybelog $VERSION"
+  release:
+    tag_name: $CI_COMMIT_TAG
+    name: vybelog $VERSION
+    description: ./dist/notes.md
+    assets:
+      links:
+        - name: $NAME.tar.gz
+          url: $URL/$NAME.tar.gz
+          link_type: package
+        - name: $NAME.tar.gz.sha256
+          url: $URL/$NAME.tar.gz.sha256
+          link_type: other

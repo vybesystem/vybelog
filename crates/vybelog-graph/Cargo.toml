@@ -1,0 +1,76 @@
+[package]
+name = "vybelog-graph"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Dolt-backed graph memory: what happened, append-only."
+
+[dependencies]
+vybelog-core.workspace = true
+vybelog-lock.workspace = true
+vybelog-running.workspace = true
+async-trait.workspace = true
+sqlx.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+futures.workspace = true
+# For `watch::follow`, which waits between looks. Already in the tree through
+# sqlx's runtime.
+tokio.workspace = true
+# The routing rule table (docs/06 §8) and the outcomes it records.
+toml.workspace = true
+chrono.workspace = true
+
+clap = { workspace = true, optional = true }
+anyhow = { workspace = true, optional = true }
+tracing-subscriber = { workspace = true, optional = true }
+
+[features]
+# The CLI is optional so libraries depending on the graph do not
+# drag in a CLI parser and a runtime they will not use.
+default = []
+cli = ["dep:clap", "dep:anyhow", "dep:tracing-subscriber"]
+
+[[bin]]
+name = "vybelog"
+required-features = ["cli"]
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
+tempfile = "3"
+
+[[example]]
+name = "demo"
+required-features = ["cli"]
+
+[[test]]
+name = "watch_cli"
+required-features = ["cli"]
+
+[[test]]
+name = "cli_snapshot"
+required-features = ["cli"]
+
+[[test]]
+name = "lock_cli"
+required-features = ["cli"]
+
+[[test]]
+name = "running_cli"
+required-features = ["cli"]
+
+[[test]]
+name = "route_fixes"
+required-features = ["cli"]
+
+[[test]]
+name = "owed_cli"
+required-features = ["cli"]
+
+[[test]]
+name = "owed_hook"
+required-features = ["cli"]

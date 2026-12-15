@@ -1,0 +1,15 @@
+vybelog's mod for Claude Code
+Copyright (C) 2026 Nigel
+
+The files in this directory and below, including the code copied into
+hooks/shared/, are part of vybelog and are licensed under the GNU Affero
+General Public License, version 3 only (the LICENSE file at the root of
+the repository), with the following additional permission.
+
+Additional permission under GNU AGPL version 3 section 7
+
+If you modify this Program, or any covered work, by linking or combining
+it with Claude Code (or a modified version of Claude Code), containing
+parts covered by the terms of Claude Code's license, the licensors of
+this Program grant you additional permission to convey the resulting
+work.

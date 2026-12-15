@@ -1,0 +1,15 @@
+/target
+**/*.rs.bk
+.env
+# Local Dolt data directory (the graph lives here; it is itself a git repo)
+/var/
+/dolt-data/
+*.log
+
+# Local agent worktrees and settings
+/.claude/
+/.mcp.json
+harnesses/**/node_modules/
+
+# Release tarballs (scripts/package.sh)
+/dist/

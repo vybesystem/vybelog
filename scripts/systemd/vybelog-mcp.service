@@ -1,0 +1,36 @@
+[Unit]
+Description=vybelog MCP server (graph memory over streamable HTTP)
+Documentation=https://gitlab.com/vybesystem/vybelog
+After=vybelog-dolt.service
+Wants=vybelog-dolt.service
+
+[Service]
+Type=simple
+Environment=VYBELOG_DOLT_URL=mysql://root@127.0.0.1:3399/vybelog
+Environment=RUST_LOG=info
+# `After=` on a Type=simple unit only orders against fork/exec, not against
+# readiness, and vybelog-mcp connects to Dolt *before* it binds its listener, so on
+# a cold boot it would exit and bounce on Restart= for the first 5-15s -- exactly
+# the window in which a login-time Claude Code session gives up on the endpoint.
+# Wait for 3399 to actually accept instead.
+ExecStartPre=/usr/bin/bash -c 'for i in {1..120}; do (exec 3<>/dev/tcp/127.0.0.1/3399) 2>/dev/null && exit 0; sleep 0.5; done; exit 1'
+# --migrate on every start: the schema grows between builds (new views above
+# all), and a server started without it against a database migrated by an older
+# build fails its first read of a new view with "table not found". Every
+# statement is CREATE ... IF NOT EXISTS or CREATE OR REPLACE, so repeating it is
+# a no-op on an up-to-date database.
+ExecStart=%h/.local/bin/vybelog-mcp --bind 127.0.0.1:8377 --migrate
+Restart=on-failure
+RestartSec=5
+# The server holds no state of its own; the graph is in Dolt. Restarting it
+# loses nothing: the server is disposable.
+# Except the locks taken through `hold`: each is held by a small holder process
+# the server starts, which lives until the agent that asked for it ends
+# (docs/06 §5.3). Stopping the server must kill only the server, or a restart
+# would silently free every lock a running agent holds.
+KillMode=process
+TimeoutStartSec=90
+TimeoutStopSec=10
+
+[Install]
+WantedBy=default.target

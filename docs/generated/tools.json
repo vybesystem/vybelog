@@ -1,0 +1,822 @@
+{
+  "generated": "by `cargo test -p vybelog-mcp --test tools_snapshot`; do not edit",
+  "instructions": "Shared, durable memory for every agent on this project: what was decided, what was found, what is still open, and what replaced what.\n\nBefore starting work, see what is already settled: recall(query=\"believe\", subject=...) searches claims, decisions and open questions. Given a node id (dec-, clm-, qst-), read it with recall(query=\"node\"). To hand work to another agent, record the decision or question and give it the id rather than a copy of the text; what it finds comes back as nodes you read the same way. An agent that cannot message its coordinator writes its question, carries on, and calls recall(query=\"await_answer\") before relying on its own recommendation; a coordinator follows new nodes with recall(query=\"watch\") or `vybelog watch`, and answers with an `answers` link.\n\nRecord what someone else will need and could not cheaply rederive: a decision with its rationale, a finding as a claim under the configuration it holds for (repository, branch, commit), an unknown as a question. Open each with its point in one sentence of at most 25 words, a question with its ask: lists and notices show people only the first line. Nothing is deleted: when something changes, write the new node and link it `supersedes` the old one, with the reason.\n\nWrites are attributed for you. A subagent's role is the description you spawn it with, so give each a short one that says what it is for; recall(query=\"by_agent\", agent=<that description, its leading words, or the id its spawn returned>) then lists what it concluded. Writes are tagged with this project, and reads list this project's nodes unless `all_projects` is set; a node id resolves from anywhere.\n\nThe server records when each node was written, and reads show it. Do not write clock times into the text (\"until 01:45\", \"at 05:49 UTC\"): yours is a guess, and a wrong time read as fact misleads. Say how long, or cite the node. Cite a node id only from the write that returned it.\n\nWork comes in tracks. An agent given a track calls recall(query=\"resume\", track=...) first, and ends its step with remember(kind=\"handoff\", track=...): what is done, the commits, the very next action under a `## next` line, and what it leaves running; each handoff replaces the last. Take a shared machine resource with hold(action=\"acquire\"), or `vybelog lock run --lock <name> -- <command>` for one command; a lock is released when you end.\n\nHold `heavy` or a `cpu` grant for one CPU-heavy step (a build, a suite, an e2e pass) and release it the moment the step ends; queue again for the next. A step that is one command takes it with `vybelog lock run --lock heavy -- <command>` (or `--lock cpu=2..8`), which ends with the command. A stack, a cluster or guests kept up between steps need neither: register them with hold(action=\"register\"). Only a timed run that needs a quiet machine holds `heavy` across its whole stretch. While you hold one, every call here says so.\n\nOwed work, a gap or stopgap that no running step will do, is recorded with remember(kind=\"owed\"), its text opening with what to do in at most 20 words; it returns its id OW-<n>. An OW id works wherever a node id does, and recall(query=\"owed\") lists the project's items. A claim that supersedes an item records it done (name the commit in config_values repo, branch and commit), a decision that retracts it closes it, and a new owed item that supersedes it replaces it. A track's brief takes an item with a `takes` link; an item waits on a question or another item with a `waits-on` link. Void a link to undo it.",
+  "tools": [
+    {
+      "description": "Publish or inspect a round's branch. `remember` and `link` given a `branch` write there, unseen by readers of main, so unchecked findings stay out of what everyone else believes. `merge` brings a branch's writes into main once they have been verified; `list` shows each branch and how far ahead it is.",
+      "inputSchema": {
+        "$defs": {
+          "BranchAction": {
+            "oneOf": [
+              {
+                "const": "merge",
+                "description": "Bring a branch's writes into main. Requires `name`.",
+                "type": "string"
+              },
+              {
+                "const": "list",
+                "description": "Every branch and how far ahead of main it is.",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "action": {
+            "$ref": "#/$defs/BranchAction",
+            "description": "What to do."
+          },
+          "name": {
+            "default": null,
+            "description": "Branch name. Required for `merge`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      },
+      "name": "branch"
+    },
+    {
+      "description": "Machine state beside the graph: locks on shared resources, and the processes agents left running. A lock is released when its holder ends. Hold `heavy` or `cpu` for one step and release it when the step ends; for a one-command step use `vybelog lock run` instead.",
+      "inputSchema": {
+        "$defs": {
+          "HoldAction": {
+            "oneOf": [
+              {
+                "const": "acquire",
+                "description": "Take lock `name`; `weight` units of a counted one (`memory` in GB, `cpu` in CPUs).",
+                "type": "string"
+              },
+              {
+                "const": "release",
+                "description": "Give back lock `name`.",
+                "type": "string"
+              },
+              {
+                "const": "list",
+                "description": "Locks and recorded processes, dead and orphaned ones marked; `name` or `track` narrows.",
+                "type": "string"
+              },
+              {
+                "const": "register",
+                "description": "Record a process you left running: by `port` it listens on, or `pid` with `command`.",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "action": {
+            "$ref": "#/$defs/HoldAction",
+            "description": "What to do."
+          },
+          "agent": {
+            "default": null,
+            "description": "Filled in for you.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "command": {
+            "default": null,
+            "description": "`register`: its command line.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expect_min": {
+            "default": null,
+            "description": "`acquire`: minutes you expect to hold it; past them you are reminded.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "name": {
+            "default": null,
+            "description": "`heavy`, `cpu`, `memory`, `vm`, `merge:<repo>`, ...",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pid": {
+            "default": null,
+            "description": "`register`: its host pid.",
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "port": {
+            "default": null,
+            "description": "`register`: its listening port.",
+            "format": "uint16",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "purpose": {
+            "default": null,
+            "description": "Shown to whoever finds it held.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "track": {
+            "default": null,
+            "description": "Default yours; `list` shows every track.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "wait_s": {
+            "default": null,
+            "description": "Seconds to wait, at most 45; 0 (default) refuses at once. Call again to keep your place.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "weight": {
+            "default": null,
+            "description": "Default 1.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      },
+      "name": "hold"
+    },
+    {
+      "description": "Assert an edge between two nodes that already exist. `supersedes`, `retracts` and `contradicts` require `reason`: version history records what changed, only the reason records why, and that is the half worth keeping. The configuration a claim holds under is not an edge — set it with `remember`. An edge asserted by mistake is never deleted: call again with `void` and a `reason`.",
+      "inputSchema": {
+        "$defs": {
+          "Edge": {
+            "oneOf": [
+              {
+                "const": "supersedes",
+                "description": "Claim/Decision -> Claim/Decision. This belief replaced that one. Needs `reason`.",
+                "type": "string"
+              },
+              {
+                "const": "retracts",
+                "description": "Claim/Decision -> Claim/Decision. This belief withdrew that one. Needs `reason`.",
+                "type": "string"
+              },
+              {
+                "const": "contradicts",
+                "description": "Claim -> Claim. The two disagree, unresolved. Needs `reason`.",
+                "type": "string"
+              },
+              {
+                "const": "caveated-by",
+                "description": "Claim -> Claim(kind=caveat). Qualified by a caveat.",
+                "type": "string"
+              },
+              {
+                "const": "measured-by",
+                "description": "Claim -> Measurement. Rests on a measurement.",
+                "type": "string"
+              },
+              {
+                "const": "derived-from",
+                "description": "Claim -> Artifact/Measurement/Claim/Decision/Question. Computed from it.",
+                "type": "string"
+              },
+              {
+                "const": "yields",
+                "description": "Experiment -> Measurement. Produced it.",
+                "type": "string"
+              },
+              {
+                "const": "answers",
+                "description": "Claim/Decision -> Question. Answers it.",
+                "type": "string"
+              },
+              {
+                "const": "supports",
+                "description": "Claim -> Decision. Argues for it.",
+                "type": "string"
+              },
+              {
+                "const": "tests",
+                "description": "Experiment -> Claim/Question. Probes it.",
+                "type": "string"
+              },
+              {
+                "const": "takes",
+                "description": "Decision -> Claim. A brief takes owed work.",
+                "type": "string"
+              },
+              {
+                "const": "waits-on",
+                "description": "Claim -> Claim/Question. Owed work waits on it.",
+                "type": "string"
+              },
+              {
+                "const": "produced-by",
+                "description": "Any -> Run. Names the run that produced it.",
+                "type": "string"
+              },
+              {
+                "const": "ran-as",
+                "description": "Run -> Agent. The agent that executed the run.",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "agent": {
+            "default": null,
+            "description": "Who is voiding. Filled in for you.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "branch": {
+            "default": null,
+            "description": "Assert it on this branch instead of main.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "edge": {
+            "$ref": "#/$defs/Edge",
+            "description": "Edge type."
+          },
+          "from": {
+            "description": "Source node id.",
+            "type": "string"
+          },
+          "reason": {
+            "default": null,
+            "description": "Why. Mandatory on supersedes/retracts/contradicts: row history records\nwhat changed, only this records why.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "to": {
+            "description": "Destination node id.",
+            "type": "string"
+          },
+          "void": {
+            "default": false,
+            "description": "Instead of asserting, void the existing `edge` from `from` to `to` as a mistake, with `reason`. Reads then ignore it; history keeps both.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "edge",
+          "from",
+          "to"
+        ],
+        "type": "object"
+      },
+      "name": "link"
+    },
+    {
+      "description": "Read the graph. `query` selects one of sixteen reads, each taking its own companion parameter. Output is capped by `max_tokens`; when anything is withheld the reply says so and lists the withheld ids so you can ask for them specifically.",
+      "inputSchema": {
+        "$defs": {
+          "Query": {
+            "oneOf": [
+              {
+                "const": "believe",
+                "description": "Active claims and decisions and open questions containing every word of `subject`, newest first.",
+                "type": "string"
+              },
+              {
+                "const": "history",
+                "description": "What displaced `node_id` and what it displaced, with the reasons.",
+                "type": "string"
+              },
+              {
+                "const": "evidence",
+                "description": "Measurements and artifacts under claim `node_id`.",
+                "type": "string"
+              },
+              {
+                "const": "contradictions",
+                "description": "Claim pairs recorded as contradicting, still unresolved.",
+                "type": "string"
+              },
+              {
+                "const": "weak",
+                "description": "Active claims with sample size below `n_below` (default 5), weakest first.",
+                "type": "string"
+              },
+              {
+                "const": "under_config",
+                "description": "Active claims holding under `config_id`.",
+                "type": "string"
+              },
+              {
+                "const": "divergence",
+                "description": "Contradictions whose two sides sit under *different* configurations.",
+                "type": "string"
+              },
+              {
+                "const": "by_agent",
+                "description": "Claims produced by runs that `agent` executed, newest first.",
+                "type": "string"
+              },
+              {
+                "const": "node",
+                "description": "One node by id, with every edge touching it. Use this on an id another\nread reported but did not show.",
+                "type": "string"
+              },
+              {
+                "const": "watch",
+                "description": "Nodes written after cursor `since`, oldest first, and the next cursor. No `since`: from now.",
+                "type": "string"
+              },
+              {
+                "const": "await_answer",
+                "description": "Wait up to `timeout_s` for question `node_id` to be answered.",
+                "type": "string"
+              },
+              {
+                "const": "resume",
+                "description": "Start here on a track: its brief's marked sections, latest handoff, open questions and answers, locks and processes held. Pass `track`.",
+                "type": "string"
+              },
+              {
+                "const": "tracks",
+                "description": "Open tracks; with `track`, its briefs, handoffs and directives in order.",
+                "type": "string"
+              },
+              {
+                "const": "pushes",
+                "description": "Ready-to-push entries not yet on their upstream, in a safe order, with their checks.",
+                "type": "string"
+              },
+              {
+                "const": "owed",
+                "description": "Owed items by `subject` (words; open, waiting, done, closed, replaced, counts) and `track`; `node_id` OW-<n> in full.",
+                "type": "string"
+              },
+              {
+                "const": "route",
+                "description": "Model, effort and harness for `track`'s next step, with the rule and past outcomes behind it.",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "agent": {
+            "default": null,
+            "description": "Whose claims: a role (the description an agent was spawned with, or its leading words) or an agent id. Required for `by_agent`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "all_projects": {
+            "default": false,
+            "description": "Search every project, not only the one this endpoint is registered for.",
+            "type": "boolean"
+          },
+          "branch": {
+            "default": null,
+            "description": "Read this branch instead of main.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "caller": {
+            "default": null,
+            "description": "Set by a hook. Leave unset.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "config_id": {
+            "default": null,
+            "description": "Config id (`cfg-...`). Required for `under_config`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "max_tokens": {
+            "default": null,
+            "description": "Token cap on the reply. Default 1500 (100..=20000); `resume` 4000 (1000..=8000); `route` 600.",
+            "format": "uint",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "n_below": {
+            "default": null,
+            "description": "Sample-size threshold for `weak`. Defaults to 5.",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "node_id": {
+            "default": null,
+            "description": "Node id, for `node`, `history`, `evidence`, `await_answer`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "query": {
+            "$ref": "#/$defs/Query",
+            "description": "Which read to run."
+          },
+          "since": {
+            "default": null,
+            "description": "`watch`: the cursor it returned (an RFC 3339 time only to catch up). `by_agent`: RFC 3339 lower bound.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subject": {
+            "default": null,
+            "description": "Words to match, case-insensitive. Required for `believe`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "timeout_s": {
+            "default": null,
+            "description": "`await_answer`'s wait in seconds, at most 50 (the default); call again to wait longer.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "track": {
+            "default": null,
+            "description": "Track, for `resume`, `tracks`, `route`; narrows `watch`, `believe`, `pushes`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "name": "recall"
+    },
+    {
+      "description": "Write a claim, caveat, decision or question into the graph, and optionally link it. A claim or caveat MUST name the configuration it holds under — `config_id` for an existing one, or `config_name` plus `config_values` to create one — because the same experiment gives opposite answers under different configurations. Confidence (`n`, `sigma`, `method`) is stored as columns so it stays queryable; prose does not. When it was written is recorded for you: keep clock times out of the text. Returns the new node id.",
+      "inputSchema": {
+        "$defs": {
+          "Edge": {
+            "oneOf": [
+              {
+                "const": "supersedes",
+                "description": "Claim/Decision -> Claim/Decision. This belief replaced that one. Needs `reason`.",
+                "type": "string"
+              },
+              {
+                "const": "retracts",
+                "description": "Claim/Decision -> Claim/Decision. This belief withdrew that one. Needs `reason`.",
+                "type": "string"
+              },
+              {
+                "const": "contradicts",
+                "description": "Claim -> Claim. The two disagree, unresolved. Needs `reason`.",
+                "type": "string"
+              },
+              {
+                "const": "caveated-by",
+                "description": "Claim -> Claim(kind=caveat). Qualified by a caveat.",
+                "type": "string"
+              },
+              {
+                "const": "measured-by",
+                "description": "Claim -> Measurement. Rests on a measurement.",
+                "type": "string"
+              },
+              {
+                "const": "derived-from",
+                "description": "Claim -> Artifact/Measurement/Claim/Decision/Question. Computed from it.",
+                "type": "string"
+              },
+              {
+                "const": "yields",
+                "description": "Experiment -> Measurement. Produced it.",
+                "type": "string"
+              },
+              {
+                "const": "answers",
+                "description": "Claim/Decision -> Question. Answers it.",
+                "type": "string"
+              },
+              {
+                "const": "supports",
+                "description": "Claim -> Decision. Argues for it.",
+                "type": "string"
+              },
+              {
+                "const": "tests",
+                "description": "Experiment -> Claim/Question. Probes it.",
+                "type": "string"
+              },
+              {
+                "const": "takes",
+                "description": "Decision -> Claim. A brief takes owed work.",
+                "type": "string"
+              },
+              {
+                "const": "waits-on",
+                "description": "Claim -> Claim/Question. Owed work waits on it.",
+                "type": "string"
+              },
+              {
+                "const": "produced-by",
+                "description": "Any -> Run. Names the run that produced it.",
+                "type": "string"
+              },
+              {
+                "const": "ran-as",
+                "description": "Run -> Agent. The agent that executed the run.",
+                "type": "string"
+              }
+            ]
+          },
+          "LinkSpec": {
+            "properties": {
+              "edge": {
+                "$ref": "#/$defs/Edge",
+                "description": "Edge type; the new node is the source."
+              },
+              "reason": {
+                "default": null,
+                "description": "Why. Mandatory on supersedes/retracts/contradicts.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "to": {
+                "description": "Destination node id, which must already exist.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "edge",
+              "to"
+            ],
+            "type": "object"
+          },
+          "Remembered": {
+            "oneOf": [
+              {
+                "const": "claim",
+                "description": "A belief held. Requires a configuration.",
+                "type": "string"
+              },
+              {
+                "const": "caveat",
+                "description": "A limitation that qualifies other claims. Requires a configuration.",
+                "type": "string"
+              },
+              {
+                "const": "decision",
+                "description": "A choice made. Requires `rationale`.",
+                "type": "string"
+              },
+              {
+                "const": "question",
+                "description": "An open unknown.",
+                "type": "string"
+              },
+              {
+                "const": "artifact",
+                "description": "A commit, trace, log or fixture. `text` is the path or SHA.",
+                "type": "string"
+              },
+              {
+                "const": "brief",
+                "description": "Opens `track`, or rebriefs it (its previous brief is superseded for you). A decision: needs `rationale`. Mark sections `## constraints`, `## order`, `## not yours`, `## profile` (read by `route`).",
+                "type": "string"
+              },
+              {
+                "const": "handoff",
+                "description": "The state of `track` for the next agent: done, commits, the very next action, what still runs. Supersedes its previous handoff for you. Needs a configuration.",
+                "type": "string"
+              },
+              {
+                "const": "close",
+                "description": "Closes `track`. Needs `rationale`.",
+                "type": "string"
+              },
+              {
+                "const": "push",
+                "description": "Ready to push: `config_values` repo (absolute path), branch, commit, optional `after` (repos to push first); `method`: what ran and passed.",
+                "type": "string"
+              },
+              {
+                "const": "outcome",
+                "description": "How a finished step of `track` went: `config_values` harness, model, effort; `measures` its numbers.",
+                "type": "string"
+              },
+              {
+                "const": "directive",
+                "description": "An instruction to `track`'s agents (pause, re-read the brief), shown on their calls until their next handoff. Needs `rationale` and `track`.",
+                "type": "string"
+              },
+              {
+                "const": "owed",
+                "description": "Owed work no running step will do: `config_values` areas (repos), optional trigger. Returns OW-<n>.",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "agent": {
+            "default": null,
+            "description": "Who is writing. Filled in for you; set it only to write under a role name, e.g. `verify-payments`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "artifact_kind": {
+            "default": null,
+            "description": "Kind of `artifact`: `commit`, `trace`, `log` or `fixture`. Defaults to `commit`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "branch": {
+            "default": null,
+            "description": "Write on this branch instead of main, e.g. `round-br10`. Created on first use.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "config_id": {
+            "default": null,
+            "description": "Id of an existing Config (`cfg-...`) this claim holds under.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "config_name": {
+            "default": null,
+            "description": "Name of a configuration to create or reuse, e.g. `ekf2-declination-pinned`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "config_values": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "description": "Key/value pairs defining that configuration, e.g. `{\"mag_declination\": \"pinned\"}`.",
+            "type": "object"
+          },
+          "kind": {
+            "$ref": "#/$defs/Remembered",
+            "description": "What to write. Defaults to `claim`."
+          },
+          "links": {
+            "description": "Edges to assert from the new node once it exists.",
+            "items": {
+              "$ref": "#/$defs/LinkSpec"
+            },
+            "type": "array"
+          },
+          "measures": {
+            "additionalProperties": {
+              "format": "double",
+              "type": "number"
+            },
+            "default": {},
+            "description": "`outcome` only: metric to number (steps, context_tokens, wall_min, exit_failures, review_rounds, defects).",
+            "type": "object"
+          },
+          "method": {
+            "default": null,
+            "description": "How it was established, e.g. `A/B batch, t=3.95, complete separation`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "metric": {
+            "default": null,
+            "description": "What was measured, e.g. `convergence_time`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "n": {
+            "default": null,
+            "description": "Sample size behind the claim. `recall(query=\"weak\")` finds claims with a low or absent `n`.",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "rationale": {
+            "default": null,
+            "description": "Why the choice was made. Required when `kind` is `decision`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sigma": {
+            "default": null,
+            "description": "Spread: standard deviation or equivalent.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "text": {
+            "description": "The belief, caveat, decision or question itself.",
+            "type": "string"
+          },
+          "track": {
+            "default": null,
+            "description": "The track this belongs to. Inferred when your role is an open track's spawn or name.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {
+            "default": null,
+            "description": "The measured value.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "name": "remember"
+    }
+  ]
+}

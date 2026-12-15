@@ -1,0 +1,8 @@
+{
+  "name": "vybelog",
+  "version": "0.1.0",
+  "description": "vybelog in Claude Code: a band and a pane on the shared graph memory, and what the hooks cannot do (docs/09).",
+  "author": { "name": "vybelog" },
+  "license": "AGPL-3.0-only",
+  "types": "./types/index.d.ts"
+}

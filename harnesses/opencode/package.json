@@ -1,0 +1,34 @@
+{
+  "name": "vybelog-opencode",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "vybelog's opencode plugin: the harness integration (docs/08 §3) and the interface (docs/08 §7).",
+  "license": "AGPL-3.0-only",
+  "exports": {
+    ".": "./src/server/index.ts",
+    "./tui": "./src/tui/index.tsx"
+  },
+  "scripts": {
+    "test": "bun test",
+    "e2e": "VYBELOG_E2E=1 bun test test/e2e",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@vybelog/harness": "workspace:*"
+  },
+  "devDependencies": {
+    "@opencode/plugin": "2.5.1",
+    "@types/bun": "1.3.5",
+    "effect": "4.1.0",
+    "typescript": "5.9.3",
+    "@opentui/core": "0.9.13",
+    "@opentui/solid": "0.9.13",
+    "solid-js": "1.9.17"
+  },
+  "peerDependencies": {
+    "@opentui/core": "0.9.13",
+    "@opentui/solid": "0.9.13",
+    "solid-js": "1.9.17"
+  }
+}

@@ -1,0 +1,46 @@
+[package]
+name = "vybelog-mcp"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "MCP server exposing the vybelog Dolt graph memory over streamable HTTP."
+
+[dependencies]
+vybelog-core.workspace = true
+vybelog-graph.workspace = true
+vybelog-lock.workspace = true
+async-trait.workspace = true
+
+rmcp.workspace = true
+axum.workspace = true
+tokio.workspace = true
+
+# Only for the readiness probe in `health`: the MCP tools go through
+# `vybelog-graph`, but a probe that asked a *tool* whether the database is up would
+# be answering with the thing it is supposed to be testing.
+sqlx.workspace = true
+chrono.workspace = true
+
+serde.workspace = true
+serde_json.workspace = true
+schemars.workspace = true
+# The JSON API's event stream (docs/08 §4.6).
+futures.workspace = true
+# The lock table's content hash, which a write must name (docs/08 §5.3).
+blake3.workspace = true
+
+anyhow.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+clap.workspace = true
+
+[dev-dependencies]
+vybelog-running.workspace = true
+serde_json.workspace = true
+# A real MCP client, with no Claude Code hooks, to drive the server end to end.
+rmcp = { workspace = true, features = ["client", "transport-streamable-http-client-reqwest"] }
+tempfile = "3"
+# Plain HTTP to the JSON API; the version rmcp's client already brings.
+reqwest = { version = "0.13", default-features = false }

@@ -1,0 +1,25 @@
+[Unit]
+Description=vybelog graph database (Dolt, loopback only)
+Documentation=https://gitlab.com/vybesystem/vybelog
+After=network.target
+
+[Service]
+Type=simple
+Environment=VYBELOG_DOLT_DIR=%h/.local/share/vybelog/dolt
+# Loopback only: no cloud, and no authentication beyond loopback. Binding
+# anything else would put a database holding the project's
+# entire belief history on the network.
+# WorkingDirectory= fails the unit outright if the directory is absent, which
+# is the state a fresh machine is in before dolt-bootstrap.sh has ever run.
+ExecStartPre=/usr/bin/mkdir -p %h/.local/share/vybelog/dolt
+ExecStart=%h/.local/bin/dolt sql-server --host 127.0.0.1 --port 3399
+WorkingDirectory=%h/.local/share/vybelog/dolt
+Restart=on-failure
+RestartSec=5
+# The graph owns history, not truth, so a hard kill loses
+# nothing that git and the host archives cannot supply.
+KillMode=mixed
+TimeoutStopSec=20
+
+[Install]
+WantedBy=default.target

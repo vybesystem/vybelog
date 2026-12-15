@@ -1,0 +1,21 @@
+[package]
+name = "vybelog-running"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Tier-0 record of the processes agents left running (docs/06 section 6)."
+
+[dependencies]
+vybelog-lock.workspace = true
+rustix.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dev-dependencies]
+tempfile = "3"

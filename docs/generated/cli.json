@@ -1,0 +1,197 @@
+{
+  "commands": [
+    {
+      "command": "vybelog",
+      "help": "Graph memory for coding agents\n\nUsage: vybelog [OPTIONS] <COMMAND>\n\nCommands:\n  seed          Derive Claims, Decisions and Artifacts from git commit messages\n  context       Print a bounded briefing of what is currently believed and unresolved\n  project-name  Print the project name a directory maps to\n  hook          Answer a Claude Code hook from its JSON input on stdin\n  branch        List the graph's branches, or merge one into `main`\n  tag-project   Tag the runs that produced the listed nodes with a project\n  watch         Print each node as it is written, one line each, until stopped\n  lock          Locks on shared machine resources: hold one for a command, list, release or break them\n  running       What agents left running: record, list and forget processes\n  tracks        Open tracks, or one track's briefs and handoffs\n  resume        Where to start on a track: its brief, last handoff, open questions and what it holds\n  pushes        Entries ready to push, in a safe order\n  owed          The owed register: record, take, discharge and close owed work\n  route         The model, effort and harness for a track's next step\n  migrate       Create the database and apply the schema. Safe to re-run\n  schema        Print the generated DDL\n  help          Print this message or the help of the given subcommand(s)\n\nOptions:\n      --dolt-url <DOLT_URL>  Dolt connection URL [env: VYBELOG_DOLT_URL=] [default: mysql://root@127.0.0.1:3399/vybelog]\n  -h, --help                 Print help\n  -V, --version              Print version"
+    },
+    {
+      "command": "vybelog seed",
+      "help": "Derive Claims, Decisions and Artifacts from git commit messages\n\nUsage: vybelog seed [OPTIONS]\n\nOptions:\n      --repo <REPO>\n          Repository to read. Read-only: nothing is ever written to it\n          \n          [default: .]\n\n      --limit <LIMIT>\n          How many commits to read, newest first\n          \n          [default: 200]\n\n      --rev <REV>\n          Only read commits reachable from this revision\n          \n          [default: HEAD]\n\n      --infer\n          Also treat each subject line as a claim, and lift an `n=` prefix.\n          \n          Off by default: the graph records what was believed, and a parser that guesses would manufacture beliefs nobody asserted.\n\n      --config <CONFIG>\n          Configuration name for claims whose commit does not name one.\n          \n          There is deliberately no built-in default. The model forbids a \"general\" escape hatch, so claims with no configuration are reported and skipped rather than filed under a fiction.\n\n      --dry-run\n          Parse and print what would be written, without writing it\n\n      --migrate\n          Apply the schema before seeding\n\n      --project <PROJECT>\n          Project name, as in the `/mcp/<project>` endpoint\n\n      --project-dir <PROJECT_DIR>\n          Derive the project from this directory instead of naming it\n\n  -h, --help\n          Print help (see a summary with '-h')"
+    },
+    {
+      "command": "vybelog context",
+      "help": "Print a bounded briefing of what is currently believed and unresolved\n\nUsage: vybelog context [OPTIONS]\n\nOptions:\n      --max-tokens <MAX_TOKENS>    Token budget for the whole briefing [default: 400]\n      --weak-below <WEAK_BELOW>    Treat measurements with fewer than this many samples as thin [default: 5]\n      --project <PROJECT>          Project name, as in the `/mcp/<project>` endpoint\n      --project-dir <PROJECT_DIR>  Derive the project from this directory instead of naming it\n  -h, --help                       Print help"
+    },
+    {
+      "command": "vybelog project-name",
+      "help": "Print the project name a directory maps to\n\nUsage: vybelog project-name [DIR]\n\nArguments:\n  [DIR]  The project's root directory [default: .]\n\nOptions:\n  -h, --help  Print help"
+    },
+    {
+      "command": "vybelog hook",
+      "help": "Answer a Claude Code hook from its JSON input on stdin\n\nUsage: vybelog hook <COMMAND>\n\nCommands:\n  subagent-stop     `SubagentStop`: let go of what the agent held (locks, processes)\n  identity          `PreToolUse` on `remember`: fill in who is writing\n  subagent-context  `SubagentStart`: tell a subagent the graph exists\n  post-commit       `PostToolUse` on a shell command: fold the commit it made into the graph\n  status            Print a line if subagents are being named by type instead of role\n  help              Print this message or the help of the given subcommand(s)\n\nOptions:\n  -h, --help  Print help"
+    },
+    {
+      "command": "vybelog hook subagent-stop",
+      "help": "`SubagentStop`: let go of what the agent held (locks, processes)\n\nUsage: vybelog hook subagent-stop\n\nOptions:\n  -h, --help  Print help"
+    },
+    {
+      "command": "vybelog hook identity",
+      "help": "`PreToolUse` on `remember`: fill in who is writing\n\nUsage: vybelog hook identity\n\nOptions:\n  -h, --help  Print help"
+    },
+    {
+      "command": "vybelog hook subagent-context",
+      "help": "`SubagentStart`: tell a subagent the graph exists\n\nUsage: vybelog hook subagent-context [OPTIONS]\n\nOptions:\n      --harness <HARNESS>          `opencode` prints the opencode plugin's text (docs/08 §3.3) as plain text, and reads no hook JSON; without it, Claude Code's hook reply [possible values: claude-code, opencode]\n      --role <ROLE>                opencode: the description the subagent was spawned with. With a project, the text names the open track whose brief names it as its spawn\n      --project <PROJECT>          Project name, as in the `/mcp/<project>` endpoint\n      --project-dir <PROJECT_DIR>  Derive the project from this directory instead of naming it\n  -h, --help                       Print help"
+    },
+    {
+      "command": "vybelog hook post-commit",
+      "help": "`PostToolUse` on a shell command: fold the commit it made into the graph\n\nUsage: vybelog hook post-commit\n\nOptions:\n  -h, --help  Print help"
+    },
+    {
+      "command": "vybelog hook status",
+      "help": "Print a line if subagents are being named by type instead of role\n\nUsage: vybelog hook status\n\nOptions:\n  -h, --help  Print help"
+    },
+    {
+      "command": "vybelog branch",
+      "help": "List the graph's branches, or merge one into `main`\n\nUsage: vybelog branch <COMMAND>\n\nCommands:\n  list   Every branch other than `main`, and how far ahead of it each is\n  merge  Merge a branch into `main`. The branch is kept\n  help   Print this message or the help of the given subcommand(s)\n\nOptions:\n  -h, --help  Print help"
+    },
+    {
+      "command": "vybelog branch list",
+      "help": "Every branch other than `main`, and how far ahead of it each is\n\nUsage: vybelog branch list\n\nOptions:\n  -h, --help  Print help"
+    },
+    {
+      "command": "vybelog branch merge",
+      "help": "Merge a branch into `main`. The branch is kept\n\nUsage: vybelog branch merge <NAME>\n\nArguments:\n  <NAME>  The branch to merge\n\nOptions:\n  -h, --help  Print help"
+    },
+    {
+      "command": "vybelog tag-project",
+      "help": "Tag the runs that produced the listed nodes with a project\n\nUsage: vybelog tag-project [OPTIONS] --project <PROJECT> --ids-file <IDS_FILE>\n\nOptions:\n      --project <PROJECT>    The project to tag with\n      --ids-file <IDS_FILE>  File of node ids, one per line. Blank lines and `#` comments are skipped\n      --dry-run              Count what would change, without changing it\n  -h, --help                 Print help"
+    },
+    {
+      "command": "vybelog watch",
+      "help": "Print each node as it is written, one line each, until stopped\n\nUsage: vybelog watch [OPTIONS]\n\nOptions:\n      --since <SINCE>              Resume after this cursor (the last `watch: cursor` line on stderr), or start from an RFC 3339 time. Default: now\n      --project <PROJECT>          Project name, as in the `/mcp/<project>` endpoint\n      --project-dir <PROJECT_DIR>  Derive the project from this directory instead of naming it\n      --agent <AGENT>              Only nodes this agent wrote: a role, its leading words, or an id, as `recall(query=\"by_agent\")` matches them\n      --kind <KIND>                Only nodes of this kind [possible values: claim, caveat, decision, question, artifact]\n      --track <TRACK>              Only nodes written under this track, as `recall(query=\"watch\", track=...)` narrows\n      --interval <INTERVAL>        Seconds between looks [default: 5]\n      --once                       Print what was written since the cursor, then exit\n  -h, --help                       Print help"
+    },
+    {
+      "command": "vybelog lock",
+      "help": "Machine-wide locks: counted, weighted, and bound to their holder\n\nUsage: lock <COMMAND>\n\nCommands:\n  run      Take locks, run a command, release when it ends\n  list     Locks held or waited for, dead and orphaned ones marked\n  release  End holdings: yours by --agent, or one by --holder or --pid\n  break    Cut off a holder. Signals a live one only with --force\n  check    Check a lock table with the parser every request uses, and print it resolved for this machine: the lock directory's `resources.toml`, or FILE\n  help     Print this message or the help of the given subcommand(s)\n\nOptions:\n  -h, --help  Print help"
+    },
+    {
+      "command": "vybelog lock run",
+      "help": "Take locks, run a command, release when it ends.\n\nThe default for a step that is one command: the locks last exactly as long as the step. `heavy` and `cpu` are held for one CPU-heavy step and released when it ends (a build, a suite, an e2e pass); a stack, a cluster or guests kept up between steps need neither, and are registered instead. Only a timed run that needs a quiet machine holds `heavy` across its whole stretch.\n\nUsage: lock run [OPTIONS] --lock <LOCKS> -- <COMMAND>...\n\nArguments:\n  <COMMAND>...\n          The command, after `--`\n\nOptions:\n      --lock <LOCKS>\n          A lock to take, `NAME`, `NAME=WEIGHT` or `cpu=MIN..MAX` (`vm`, `memory=26`, `cpu=2..8`; `cpu=4` is exactly 4). Repeat for several; they are taken in a fixed order: other names, then `heavy` or `cpu`, then `memory` last\n\n      --wait <WAIT>\n          Seconds to wait for all of them\n          \n          [default: 600]\n\n      --purpose <PURPOSE>\n          Shown to whoever finds the lock held\n\n      --agent <AGENT>\n          Who is asking. Default: $VYBELOG_AGENT_NAME, or `cli`\n\n      --track <TRACK>\n          The track, for reporting\n\n      --no-cap\n          Do not cap the command's memory at its declared `memory` weight, nor confine it to the CPUs of its `cpu` grant (it is still told how many it has)\n\n      --nice <NICE>\n          The nice level to run the command at. With `cpu`, 19 unless given\n\n      --expect <MINUTES>\n          Minutes the step is expected to take; past them `lock list` flags the hold overdue\n\n  -h, --help\n          Print help (see a summary with '-h')"
+    },
+    {
+      "command": "vybelog lock list",
+      "help": "Locks held or waited for, dead and orphaned ones marked\n\nUsage: lock list [NAME]\n\nArguments:\n  [NAME]  Only this resource\n\nOptions:\n  -h, --help  Print help"
+    },
+    {
+      "command": "vybelog lock release",
+      "help": "End holdings: yours by --agent, or one by --holder or --pid\n\nUsage: lock release [OPTIONS] [NAME]\n\nArguments:\n  [NAME]  Only holdings of this resource\n\nOptions:\n      --holder <HOLDER>  The holder's id: the end of its record's file name\n      --pid <PID>        The holder's pid\n      --agent <AGENT>    Every holding of this agent\n  -h, --help             Print help"
+    },
+    {
+      "command": "vybelog lock break",
+      "help": "Cut off a holder. Signals a live one only with --force\n\nUsage: lock break [OPTIONS] <NAME>\n\nArguments:\n  <NAME>  The resource\n\nOptions:\n      --force  Signal a holder that is alive\n  -h, --help   Print help"
+    },
+    {
+      "command": "vybelog lock check",
+      "help": "Check a lock table with the parser every request uses, and print it resolved for this machine: the lock directory's `resources.toml`, or FILE\n\nUsage: lock check [FILE]\n\nArguments:\n  [FILE]  The table to check. Default: the lock directory's `resources.toml`, or the built-in table where there is none\n\nOptions:\n  -h, --help  Print help"
+    },
+    {
+      "command": "vybelog running",
+      "help": "What agents left running\n\nUsage: vybelog running [OPTIONS] [COMMAND]\n\nCommands:\n  start   Record this process, then exec the command, so the recorded pid is exactly its pid\n  add     Record a process that was started otherwise (a daemonising launcher)\n  forget  Forget an entry once its process is stopped\n  list    List what is recorded (the default)\n  help    Print this message or the help of the given subcommand(s)\n\nOptions:\n      --track <TRACK>  Only this track's entries\n      --all            Include dead entries\n  -h, --help           Print help"
+    },
+    {
+      "command": "vybelog running start",
+      "help": "Record this process, then exec the command, so the recorded pid is exactly its pid\n\nUsage: vybelog running start [OPTIONS] --purpose <PURPOSE> -- <COMMAND>...\n\nArguments:\n  <COMMAND>...  The command and its arguments, after `--`\n\nOptions:\n      --purpose <PURPOSE>          What it is for\n      --stop <STOP>                The command that stops it. Shown, never run. Default `kill <pid>`\n      --holds <HOLDS>              Ports and directories it holds, comma separated\n      --track <TRACK>              The track it belongs to\n      --agent <AGENT>              The agent that owns it, as the graph names agents [env: VYBELOG_AGENT=]\n      --harness-pid <HARNESS_PID>  The owning agent's harness process, if not found among the ancestors\n  -h, --help                       Print help"
+    },
+    {
+      "command": "vybelog running add",
+      "help": "Record a process that was started otherwise (a daemonising launcher)\n\nUsage: vybelog running add [OPTIONS] --pid <PID> --purpose <PURPOSE>\n\nOptions:\n      --pid <PID>                  The host pid\n      --purpose <PURPOSE>          What it is for\n      --stop <STOP>                The command that stops it. Shown, never run. Default `kill <pid>`\n      --holds <HOLDS>              Ports and directories it holds, comma separated\n      --track <TRACK>              The track it belongs to\n      --agent <AGENT>              The agent that owns it, as the graph names agents [env: VYBELOG_AGENT=]\n      --harness-pid <HARNESS_PID>  The owning agent's harness process, if not found among the ancestors\n  -h, --help                       Print help"
+    },
+    {
+      "command": "vybelog running forget",
+      "help": "Forget an entry once its process is stopped\n\nUsage: vybelog running forget <ID>\n\nArguments:\n  <ID>  The entry id (`prc-...`)\n\nOptions:\n  -h, --help  Print help"
+    },
+    {
+      "command": "vybelog running list",
+      "help": "List what is recorded (the default)\n\nUsage: vybelog running list [OPTIONS]\n\nOptions:\n      --track <TRACK>  Only this track's entries\n      --all            Include dead entries\n  -h, --help           Print help"
+    },
+    {
+      "command": "vybelog tracks",
+      "help": "Open tracks, or one track's briefs and handoffs\n\nUsage: vybelog tracks [OPTIONS]\n\nOptions:\n      --track <TRACK>              Show this track's history instead of the open tracks\n      --project <PROJECT>          Project name, as in the `/mcp/<project>` endpoint\n      --project-dir <PROJECT_DIR>  Derive the project from this directory. Default: the current directory\n      --all-projects               Every project, not only this directory's\n      --max-tokens <MAX_TOKENS>    Token cap on the output [default: 1500]\n  -h, --help                       Print help"
+    },
+    {
+      "command": "vybelog resume",
+      "help": "A track's brief, latest handoff, open questions, locks and processes, in one bounded read\n\nUsage: vybelog resume [OPTIONS]\n\nOptions:\n      --track <TRACK>              The track. Without one, the open tracks are listed\n      --project <PROJECT>          Project name, as in the `/mcp/<project>` endpoint\n      --project-dir <PROJECT_DIR>  Derive the project from this directory. Default: the current directory\n      --all-projects               Every project, not only this directory's\n      --max-tokens <MAX_TOKENS>    Token cap on the output, 1,000 to 8,000 [default: 4000]\n  -h, --help                       Print help"
+    },
+    {
+      "command": "vybelog pushes",
+      "help": "Ready-to-push entries not yet on their upstream, in a safe order\n\nUsage: vybelog pushes [OPTIONS]\n\nOptions:\n      --track <TRACK>            Only this track's entries\n      --project <PROJECT>        Only this project's entries (default: every project)\n      --max-tokens <MAX_TOKENS>  Reply budget in tokens\n  -h, --help                     Print help"
+    },
+    {
+      "command": "vybelog owed",
+      "help": "The owed register: work no running step will do\n\nUsage: vybelog owed [OPTIONS] <COMMAND>\n\nCommands:\n  list     The items, one line each, newest first: by default those still owed\n  show     One item in full: its state, scope and text\n  counts   How many items are in each state\n  import   Import a register file, its ids kept (docs/07 §8)\n  export   The whole register as Markdown, grouped by state, on stdout\n  add      Record an item; prints its OW-<n>\n  take     The track's current brief takes the items\n  wait     The item waits on a question or another item, or on a question put to the user now\n  done     The item is done: by a commit, or by a claim already written\n  close    The item is closed without a build: a decision, with its reason\n  replace  The items are replaced by others: merged into one, or split into several\n  undo     Void a taking, a wait or a discharge recorded by mistake\n  help     Print this message or the help of the given subcommand(s)\n\nOptions:\n      --project <PROJECT>  The project (default: the one the working directory maps to)\n      --agent <AGENT>      Write as this agent (default: `<user>-cli`)\n  -h, --help               Print help"
+    },
+    {
+      "command": "vybelog owed list",
+      "help": "The items, one line each, newest first: by default those still owed\n\nUsage: vybelog owed list [OPTIONS] [WORDS]...\n\nArguments:\n  [WORDS]...  Words that must all appear in an item, and state words: open, waiting, taken, returned, done, unpushed, closed, replaced, all\n\nOptions:\n      --area <AREA>              Only items in this area (a word of their areas)\n      --track <TRACK>            The items this track takes, left, or could reach by its areas\n      --max-tokens <MAX_TOKENS>  Reply budget in tokens\n      --project <PROJECT>        The project (default: the one the working directory maps to)\n      --agent <AGENT>            Write as this agent (default: `<user>-cli`)\n  -h, --help                     Print help"
+    },
+    {
+      "command": "vybelog owed show",
+      "help": "One item in full: its state, scope and text\n\nUsage: vybelog owed show [OPTIONS] <ITEM>\n\nArguments:\n  <ITEM>  The item\n\nOptions:\n      --project <PROJECT>  The project (default: the one the working directory maps to)\n      --agent <AGENT>      Write as this agent (default: `<user>-cli`)\n  -h, --help               Print help"
+    },
+    {
+      "command": "vybelog owed counts",
+      "help": "How many items are in each state\n\nUsage: vybelog owed counts [OPTIONS]\n\nOptions:\n      --project <PROJECT>  The project (default: the one the working directory maps to)\n      --agent <AGENT>      Write as this agent (default: `<user>-cli`)\n  -h, --help               Print help"
+    },
+    {
+      "command": "vybelog owed import",
+      "help": "Import a register file, its ids kept (docs/07 §8)\n\nUsage: vybelog owed import [OPTIONS] <FILE>\n\nArguments:\n  <FILE>  The file\n\nOptions:\n      --dry-run                      Report what would be written, and every row the rules cannot classify; write nothing\n      --areas-from <AREAS_FROM>      Area names: the repositories directly inside this directory\n      --areas <AREAS>                Area names, separated by commas\n      --unclassified <UNCLASSIFIED>  What to do with rows the rules cannot classify: `open` imports them as open, flagged. Without it the import refuses [possible values: open]\n      --project <PROJECT>            The project (default: the one the working directory maps to)\n      --agent <AGENT>                Write as this agent (default: `<user>-cli`)\n  -h, --help                         Print help"
+    },
+    {
+      "command": "vybelog owed export",
+      "help": "The whole register as Markdown, grouped by state, on stdout\n\nUsage: vybelog owed export [OPTIONS]\n\nOptions:\n      --markdown           Markdown (the one format)\n      --no-git             Do not ask git whether done items are pushed\n      --project <PROJECT>  The project (default: the one the working directory maps to)\n      --agent <AGENT>      Write as this agent (default: `<user>-cli`)\n  -h, --help               Print help"
+    },
+    {
+      "command": "vybelog owed add",
+      "help": "Record an item; prints its OW-<n>\n\nUsage: vybelog owed add [OPTIONS] <TEXT>\n\nArguments:\n  <TEXT>  What is owed\n\nOptions:\n      --area <AREAS>       A repository or area it touches; repeat, or separate with commas\n      --trigger <TRIGGER>  Its trigger or condition (\"with the next generator change\")\n      --waits <WAITS>      A question or owed item it waits on; repeatable\n      --source <SOURCE>    A node it came from; repeatable\n      --track <TRACK>      The track that left it, when one did\n      --project <PROJECT>  The project (default: the one the working directory maps to)\n      --agent <AGENT>      Write as this agent (default: `<user>-cli`)\n  -h, --help               Print help"
+    },
+    {
+      "command": "vybelog owed take",
+      "help": "The track's current brief takes the items\n\nUsage: vybelog owed take [OPTIONS] --track <TRACK> <ITEMS>...\n\nArguments:\n  <ITEMS>...  The items, OW-<n>\n\nOptions:\n      --track <TRACK>      The track\n      --project <PROJECT>  The project (default: the one the working directory maps to)\n      --agent <AGENT>      Write as this agent (default: `<user>-cli`)\n  -h, --help               Print help"
+    },
+    {
+      "command": "vybelog owed wait",
+      "help": "The item waits on a question or another item, or on a question put to the user now\n\nUsage: vybelog owed wait [OPTIONS] <ITEM>\n\nArguments:\n  <ITEM>  The item\n\nOptions:\n      --on <ON>            What it waits on: a question or an owed item\n      --ask <ASK>          A question for the user, written now, that it waits on\n      --project <PROJECT>  The project (default: the one the working directory maps to)\n      --agent <AGENT>      Write as this agent (default: `<user>-cli`)\n  -h, --help               Print help"
+    },
+    {
+      "command": "vybelog owed done",
+      "help": "The item is done: by a commit, or by a claim already written\n\nUsage: vybelog owed done [OPTIONS] <ITEM> [NOTE]\n\nArguments:\n  <ITEM>  The item\n  [NOTE]  What was done\n\nOptions:\n      --repo <REPO>        The repository holding the commit\n      --commit <COMMIT>    The commit that did it\n      --branch <BRANCH>    The branch whose upstream decides pushed (default: the one checked out)\n      --claim <CLAIM>      A claim that already records the work\n      --project <PROJECT>  The project (default: the one the working directory maps to)\n      --agent <AGENT>      Write as this agent (default: `<user>-cli`)\n  -h, --help               Print help"
+    },
+    {
+      "command": "vybelog owed close",
+      "help": "The item is closed without a build: a decision, with its reason\n\nUsage: vybelog owed close [OPTIONS] --reason <REASON> <ITEM>\n\nArguments:\n  <ITEM>  The item\n\nOptions:\n      --reason <REASON>    Why\n      --project <PROJECT>  The project (default: the one the working directory maps to)\n      --agent <AGENT>      Write as this agent (default: `<user>-cli`)\n  -h, --help               Print help"
+    },
+    {
+      "command": "vybelog owed replace",
+      "help": "The items are replaced by others: merged into one, or split into several\n\nUsage: vybelog owed replace [OPTIONS] --by <BY>... --reason <REASON> <ITEMS>...\n\nArguments:\n  <ITEMS>...  The items replaced\n\nOptions:\n      --by <BY>...         The items that replace them\n      --reason <REASON>    Why\n      --project <PROJECT>  The project (default: the one the working directory maps to)\n      --agent <AGENT>      Write as this agent (default: `<user>-cli`)\n  -h, --help               Print help"
+    },
+    {
+      "command": "vybelog owed undo",
+      "help": "Void a taking, a wait or a discharge recorded by mistake\n\nUsage: vybelog owed undo [OPTIONS] --edge <EDGE> --reason <REASON> <ITEM>\n\nArguments:\n  <ITEM>  The item\n\nOptions:\n      --edge <EDGE>        Which edges: `takes` into it, `waits-on` from it, or `discharge` (whatever done, closed or replaced it) [possible values: takes, waits-on, discharge]\n      --reason <REASON>    Why it was a mistake\n      --project <PROJECT>  The project (default: the one the working directory maps to)\n      --agent <AGENT>      Write as this agent (default: `<user>-cli`)\n  -h, --help               Print help"
+    },
+    {
+      "command": "vybelog route",
+      "help": "The model, effort and harness for a track's next step, and how steps went\n\nUsage: vybelog route [OPTIONS]\n       vybelog route <COMMAND>\n\nCommands:\n  outcome  Record how a track's last step went\n  seed     Write the first claim of every rule that has none\n  check    Read the project's table file and say what it holds\n  help     Print this message or the help of the given subcommand(s)\n\nOptions:\n      --track <TRACK>              The track whose next step to route\n      --project <PROJECT>          Project name, as in the `/mcp/<project>` endpoint\n      --project-dir <PROJECT_DIR>  Derive the project from this directory (also the repository whose commits are read). Default: the current directory\n      --all-projects               Every project, not only this directory's\n      --route-dir <ROUTE_DIR>      Where project tables are. Default: $VYBELOG_ROUTE_DIR, else ~/.config/vybelog/route\n  -h, --help                       Print help"
+    },
+    {
+      "command": "vybelog route outcome",
+      "help": "Record how a track's last step went\n\nUsage: vybelog route outcome [OPTIONS] --track <TRACK> --model <MODEL> --verdict <VERDICT>\n\nOptions:\n      --track <TRACK>              The track\n      --model <MODEL>              The model the step ran on\n      --harness <HARNESS>          The harness it ran on [default: claude-code]\n      --effort <EFFORT>            Its effort\n      --verdict <VERDICT>          A one-line verdict\n      --measure <METRIC=VALUE>     A number, `metric=value` (steps, context_tokens, wall_min, exit_failures, review_rounds, defects); repeat for more\n      --rule <RULE>                The rule that routed it, where it is not the track's current one\n      --agent <AGENT>              Who records it [default: vybelog-route-cli]\n      --project <PROJECT>          Project name, as in the `/mcp/<project>` endpoint\n      --project-dir <PROJECT_DIR>  Derive the project from this directory (also the repository whose commits are read). Default: the current directory\n      --all-projects               Every project, not only this directory's\n      --route-dir <ROUTE_DIR>      Where project tables are. Default: $VYBELOG_ROUTE_DIR, else ~/.config/vybelog/route\n  -h, --help                       Print help"
+    },
+    {
+      "command": "vybelog route seed",
+      "help": "Write the first claim of every rule that has none\n\nUsage: vybelog route seed [OPTIONS]\n\nOptions:\n      --agent <AGENT>              Who writes them [default: vybelog-route-cli]\n      --project <PROJECT>          Project name, as in the `/mcp/<project>` endpoint\n      --project-dir <PROJECT_DIR>  Derive the project from this directory (also the repository whose commits are read). Default: the current directory\n      --all-projects               Every project, not only this directory's\n      --route-dir <ROUTE_DIR>      Where project tables are. Default: $VYBELOG_ROUTE_DIR, else ~/.config/vybelog/route\n  -h, --help                       Print help"
+    },
+    {
+      "command": "vybelog route check",
+      "help": "Read the project's table file and say what it holds\n\nUsage: vybelog route check [OPTIONS]\n\nOptions:\n      --project <PROJECT>          Project name, as in the `/mcp/<project>` endpoint\n      --project-dir <PROJECT_DIR>  Derive the project from this directory (also the repository whose commits are read). Default: the current directory\n      --all-projects               Every project, not only this directory's\n      --route-dir <ROUTE_DIR>      Where project tables are. Default: $VYBELOG_ROUTE_DIR, else ~/.config/vybelog/route\n  -h, --help                       Print help"
+    },
+    {
+      "command": "vybelog migrate",
+      "help": "Create the database and apply the schema. Safe to re-run\n\nUsage: vybelog migrate\n\nOptions:\n  -h, --help  Print help"
+    },
+    {
+      "command": "vybelog schema",
+      "help": "Print the generated DDL\n\nUsage: vybelog schema\n\nOptions:\n  -h, --help  Print help"
+    }
+  ],
+  "generated": "by `cargo test -p vybelog-graph --features cli --test cli_snapshot`; do not edit"
+}
