@@ -32,8 +32,11 @@ export interface Sent {
 export interface HostOptions {
   /** The settings file's text; absent, there is none. */
   settings?: string;
-  /** The API's answer to a request for `path` (after /api/v1); "down" refuses the connection. */
-  api?: (path: string, url: string, sent?: Sent) => { status: number; body: unknown } | "down";
+  /**
+   * The API's answer to a request for `path` (after /api/v1); "down" refuses the
+   * connection, and "late" never answers.
+   */
+  api?: (path: string, url: string, sent?: Sent) => { status: number; body: unknown } | "down" | "late";
   /** Every write the mod sent: method, path, body, headers. */
   sent?: Sent[];
   /** The stream's text, handed to the curl child as it starts; nothing when absent. */
@@ -101,6 +104,7 @@ export function host(on: On, o: HostOptions = {}) {
     if (sent) o.sent?.push(sent);
     const a = o.api ? o.api(path, e.url, sent) : path === "/status" ? { status: 200, body: STATUS } : { status: 404, body: { error: "not found" } };
     if (a === "down") return { deny: "connection refused" };
+    if (a === "late") return new Promise<never>(() => {});
     return { value: { status: a.status, ok: a.status < 300, headers: {}, text: JSON.stringify(a.body) } };
   });
   return clock;

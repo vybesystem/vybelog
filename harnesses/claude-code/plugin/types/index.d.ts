@@ -7,7 +7,7 @@ export type VybelogItem = { text: string; color: VybelogTone };
 
 /** The band above the prompt: the status item, ready to draw. */
 export type VybelogBand = {
-  health: "up" | "graph-down" | "down" | "unknown";
+  health: "up" | "slow" | "graph-down" | "down" | "unknown";
   mark: VybelogItem | null;
   items: VybelogItem[];
   track: string | null;

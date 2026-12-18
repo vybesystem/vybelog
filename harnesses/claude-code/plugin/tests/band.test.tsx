@@ -1,10 +1,11 @@
 // The band above the prompt (docs/09 §6): the status item from a status
 // read, bad settings reported with the defaults standing, vybelog down said
-// without waiting, and nothing drawn when nothing is chosen.
+// without waiting, vybelog slow said as slow, and nothing drawn when nothing
+// is chosen.
 
 import { expect, test } from "claude-code/testing";
 
-import { BAND, host, START } from "./host";
+import { BAND, host, START, STATUS } from "./host";
 
 const SURFACES = ["terminal", "desktop"] as const;
 
@@ -48,6 +49,28 @@ test("with vybelog down the band says so, and the session starts at once", async
   const ui = await $.ui.mount({ ...BAND, surface: "terminal" });
   expect((await ui.find({ type: "Text", text: /down/ }))?.text).toBe("○ down");
   expect(await ui.find({ type: "Text", text: "?2" })).toBeUndefined();
+  await ui.unmount();
+});
+
+test("a read that does not answer in time says slow, and the band it had stands", async ($, on) => {
+  let late = false;
+  const clock = host(on, {
+    api: (path) => (path !== "/status" ? { status: 404, body: { error: "not found" } } : late ? "late" : { status: 200, body: STATUS }),
+  });
+  await $.session.start(START);
+  const ui = await $.ui.mount({ ...BAND, surface: "terminal" });
+  expect((await ui.find({ type: "Text", text: "?2" }))?.text).toBe("?2");
+  late = true;
+  // The reads that follow get no answer within their 2 s.
+  await clock.advance(30_000);
+  for (let i = 0; i < 100 && !(await ui.find({ type: "Text", text: /slow/ })); i++) {
+    await new Promise((r) => setTimeout(r, 10));
+  }
+  expect((await ui.find({ type: "Text", text: /slow/ }))?.text).toBe("◔ slow");
+  expect(await ui.find({ type: "Text", text: /down/ })).toBeUndefined();
+  for (const text of ["?2", "⚑1", "OW14", "· track build/x"]) {
+    expect((await ui.find({ type: "Text", text }))?.text).toBe(text);
+  }
   await ui.unmount();
 });
 

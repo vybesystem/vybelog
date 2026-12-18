@@ -96,8 +96,10 @@ what the person approves.
 - **No curl:** without `curl` on `PATH` the reader polls `/status` every 5 s instead.
 - **Reloads:** a reload ends the child with the module, and `session.start` starts a new one.
 
-**Down is silence.** Every read races its bound. A failure answers `undefined`, and the band says `○ down`. In
-`claude -p` the mod makes no reads past the first while the server is down, so nothing dangles at exit.
+**Down is silence.** Every read races its bound. A failure answers `undefined`, and the band says `○ down`. A
+status read whose bound runs out says `◔ slow` instead, and the band keeps the items and track it last read: the
+server is there, only late. In `claude -p` the mod makes no reads past the first while the server is down, so
+nothing dangles at exit.
 
 **Settings.** `$.fs.read` of `harness.toml`, parsed by a pure TOML reader added to the shared package for what the
 settings writer emits, tested against `Bun.TOML`. The file is written back whole by `$.fs.write` from the shared
@@ -153,7 +155,7 @@ Each is `Shaped<...>` with a tag, so a reload of new code declines what old code
 - **the status item:** `vybelog ● ?2 ⚑1 ✕1 OW14 heavy · track x`, the same items `ambient.status_items` chooses for
   opencode (docs/08 §7.1);
 - **a button `[open]`** (hotkey `o` while the band holds the keys, after ctrl+x tab), which opens the pane.
-- **Health:** `●` up, `● graph down`, `○ down`.
+- **Health:** `●` up, `◔ slow`, `● graph down`, `○ down`.
 - **Quiet:** it answers `next(e)` (draws nothing) while Claude Code shows a survey there (`e.props.hasSurvey`), or
   when `ambient.status_items` is empty.
 

@@ -28,6 +28,7 @@ describe("health", () => {
     expect(healthOf({ ok: true, value: 1 })).toBe("up");
     expect(healthOf({ ok: false, status: 500, error: "database" })).toBe("graph-down");
     expect(healthOf({ ok: false, error: "refused" })).toBe("down");
+    expect(healthOf({ ok: false, late: true, error: "no answer in 2000 ms" })).toBe("slow");
     expect(healthOf({ ok: false, status: 404, error: "no node" })).toBe("up");
   });
 });

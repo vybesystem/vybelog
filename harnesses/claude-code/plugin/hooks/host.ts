@@ -4,7 +4,7 @@
 
 import type { EngineInterface } from "claude-code";
 
-import { Api, type FetchFn } from "./shared/api-client";
+import { Api, NoAnswerInTime, type FetchFn } from "./shared/api-client";
 
 const LATE = Symbol("late");
 
@@ -29,7 +29,7 @@ export function apiFor($: EngineInterface, server: string): Api {
     const headers = (init.headers ?? {}) as Record<string, string>;
     const body = typeof init.body === "string" ? init.body : undefined;
     const r = await bounded($, $.http.fetch(url, { method: init.method ?? "GET", headers, body }), timeoutMs);
-    if (!r) throw new Error(`no answer in ${timeoutMs} ms`);
+    if (!r) throw new NoAnswerInTime(timeoutMs);
     return { ok: r.ok, status: r.status, statusText: "", json: async () => JSON.parse(r.text) } as unknown as Response;
   };
   return new Api(server, send);
