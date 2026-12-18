@@ -276,6 +276,17 @@ pub fn marked_sql(
     )
 }
 
+/// What a track read is kept under until the graph changes: the read, what it
+/// was asked, and the cap it read to.
+fn memo_key(read: &str, scope: &Scope, track: Option<&TrackName>) -> String {
+    format!(
+        "{read} {:?} {:?} {}",
+        scope.project_name(),
+        track.map(TrackName::as_str),
+        fetch_cap()
+    )
+}
+
 /// A node written under a track, as the reads fetch it.
 struct Marked {
     id: String,
@@ -486,8 +497,15 @@ impl GraphStore {
 
     /// [`GraphStore::open_tracks`], and whether more briefs and closings
     /// exist than one read examines (the oldest are then not read, and a track
-    /// last briefed before them is missing).
+    /// last briefed before them is missing). Kept until the graph changes.
     pub async fn open_tracks_capped(&self, scope: &Scope) -> Result<(Vec<TrackName>, bool)> {
+        self.remembered(memo_key("open-tracks", scope, None), || {
+            self.read_open_tracks(scope)
+        })
+        .await
+    }
+
+    async fn read_open_tracks(&self, scope: &Scope) -> Result<(Vec<TrackName>, bool)> {
         let (rows, capped) = self
             .marked_capped(
                 scope,
@@ -563,8 +581,19 @@ impl GraphStore {
     /// tracks are excluded in SQL, so what is read grows with the open
     /// tracks, not with history. Three queries: the names of the open tracks,
     /// their briefs, their handoffs. The second value is true when any of
-    /// them hit the row bound, so some open track was not read.
+    /// them hit the row bound, so some open track was not read. Kept until the
+    /// graph changes.
     pub async fn open_track_notes(
+        &self,
+        scope: &Scope,
+    ) -> Result<(Vec<(TrackName, TrackNotes)>, bool)> {
+        self.remembered(memo_key("open-track-notes", scope, None), || {
+            self.read_open_track_notes(scope)
+        })
+        .await
+    }
+
+    async fn read_open_track_notes(
         &self,
         scope: &Scope,
     ) -> Result<(Vec<(TrackName, TrackNotes)>, bool)> {
@@ -677,8 +706,20 @@ impl GraphStore {
     }
 
     /// [`GraphStore::standing_directives`], and whether the directives read hit
-    /// the row cap, so that the oldest were not read.
+    /// the row cap, so that the oldest were not read. Kept until the graph
+    /// changes: `await_answer` asks it every second while it waits.
     pub async fn standing_directives_capped(
+        &self,
+        scope: &Scope,
+        t: &TrackName,
+    ) -> Result<(Vec<(NodeId, String)>, bool)> {
+        self.remembered(memo_key("standing-directives", scope, Some(t)), || {
+            self.read_standing_directives(scope, t)
+        })
+        .await
+    }
+
+    async fn read_standing_directives(
         &self,
         scope: &Scope,
         t: &TrackName,
