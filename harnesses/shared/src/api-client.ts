@@ -9,17 +9,30 @@ export type Params = Record<string, string | number | boolean | undefined>;
 
 /**
  * A read's answer, or why there is none: `status` is the server's when it
- * answered (a 5xx is the graph not answering it), and absent when it did not.
+ * answered (a 5xx is the graph not answering it), and absent when it did not;
+ * `late` when the read's bound ran out first, so vybelog may be up but slow.
  */
-export type Read<T> = { ok: true; value: T } | { ok: false; status?: number; error: string };
+export type Read<T> = { ok: true; value: T } | { ok: false; status?: number; late?: boolean; error: string };
 
-/** Whether vybelog and its graph answered a read. */
-export type Health = "up" | "graph-down" | "down";
+/** Whether vybelog and its graph answered a read, and in time. */
+export type Health = "up" | "slow" | "graph-down" | "down";
 
 export function healthOf(r: Read<unknown>): Health {
   if (r.ok) return "up";
+  if (r.late) return "slow";
   if (r.status === undefined) return "down";
   return r.status >= 500 ? "graph-down" : "up";
+}
+
+/**
+ * What a `FetchFn` throws when its bound runs out: named as the platform's own
+ * timeout is, so a read tells a late answer from a refused connection.
+ */
+export class NoAnswerInTime extends Error {
+  constructor(ms: number) {
+    super(`no answer in ${ms} ms`);
+    this.name = "TimeoutError";
+  }
 }
 
 /**
@@ -83,7 +96,10 @@ export class Api {
     let r: Response;
     try {
       r = await this.fetchFn(url, init, timeoutMs);
-    } catch {
+    } catch (err) {
+      if ((err as Error)?.name === "TimeoutError") {
+        return { ok: false, late: true, error: `vybelog did not answer at ${this.base} within ${timeoutMs} ms` };
+      }
       return { ok: false, error: `vybelog is not answering at ${this.base}` };
     }
     try {

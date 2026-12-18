@@ -1454,6 +1454,7 @@ than 5 s, the bound on the first briefing.
 - **The status item**, on the home screen and under the prompt, reads `vybelog ● ?2 ⚑1 ✕1 OW14 heavy`: health, open
   questions, directives in force, contradictions, owed items, and what this session holds. Its health mark:
   - `●` means up;
+  - `◔ slow` means the server is there but did not answer the status read within its bound;
   - `● graph down` means the server is up and Dolt is not;
   - `○ down` means there is no server at `connection.server`.
 - **The sidebar** shows the session's agent name and track, the track's next step, and the nodes the session wrote.

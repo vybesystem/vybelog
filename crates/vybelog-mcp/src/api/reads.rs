@@ -63,32 +63,36 @@ async fn node_id(store: &GraphStore, project: Option<&str>, raw: &str) -> Result
     Ok(store.resolve_owed(project, raw).await?)
 }
 
+/// The mod's band asks this every few seconds and gives up after two, so its
+/// reads run together rather than in turn, and the counts, which depend on
+/// nothing but the graph, are kept until the graph changes.
 pub async fn status(
     State(s): State<ApiState>,
     Query(q): Query<ListQuery>,
 ) -> Result<Json<StatusDto>, ApiError> {
     let scope = q.scope();
-    let at = s.store.head_commit().await?;
-    let questions = s.store.open_questions(&scope, wide()).await?;
-    let contradictions = s.store.open_contradictions(&scope, wide()).await?;
-    let owed_open = match q.project.as_deref() {
-        Some(p) => {
-            let c = s.store.owed_counts(p).await?;
-            Some(c.open + c.returned)
-        }
-        None => None,
+    let at = async { Ok::<_, ApiError>(s.store.head_commit().await?) };
+    let counts = async {
+        let key = format!("status {:?} {:?}", scope.project_name(), q.project);
+        Ok::<_, ApiError>(
+            s.store
+                .remembered(key, || counts(&s.store, &scope, q.project.as_deref()))
+                .await?,
+        )
     };
-    let (track, directives) = match q.agent.as_deref() {
-        Some(agent) => {
-            let caller = resolve(&s, agent, &scope).await?;
-            let n = match &caller.track {
-                Some(t) => s.store.standing_directives(&scope, t).await?.len(),
-                None => 0,
-            };
-            (caller.track.map(|t| t.as_str().to_owned()), n)
-        }
-        None => (None, 0),
+    let caller = async {
+        let Some(agent) = q.agent.as_deref() else {
+            return Ok((None, 0));
+        };
+        let caller = resolve(&s, agent, &scope).await?;
+        let n = match &caller.track {
+            Some(t) => s.store.standing_directives(&scope, t).await?.len(),
+            None => 0,
+        };
+        Ok::<_, ApiError>((caller.track.map(|t| t.as_str().to_owned()), n))
     };
+    let (at, (open_questions, contradictions, owed_open), (track, directives)) =
+        tokio::try_join!(at, counts, caller)?;
     let holds = match (q.agent.as_deref(), s.tier0.as_deref()) {
         (Some(agent), Some(t0)) => super::machine::held_by(t0.locks.dir(), agent),
         _ => Vec::new(),
@@ -97,14 +101,42 @@ pub async fn status(
         project: q.project.clone(),
         ready: true,
         at,
-        open_questions: questions.items.len() + questions.elided_ids.len(),
-        contradictions: contradictions.items.len() + contradictions.elided_ids.len(),
+        open_questions,
+        contradictions,
         owed_open,
         agent: q.agent.clone(),
         track,
         directives,
         holds,
     }))
+}
+
+/// What the status line counts: the open questions and the unresolved
+/// contradictions of `scope`, and the open owed items of `project`.
+async fn counts(
+    store: &GraphStore,
+    scope: &Scope,
+    project: Option<&str>,
+) -> vybelog_graph::Result<(usize, usize, Option<usize>)> {
+    let owed = async {
+        Ok(match project {
+            Some(p) => {
+                let c = store.owed_counts(p).await?;
+                Some(c.open + c.returned)
+            }
+            None => None,
+        })
+    };
+    let (questions, contradictions, owed_open) = tokio::try_join!(
+        store.open_questions(scope, wide()),
+        store.open_contradictions(scope, wide()),
+        owed,
+    )?;
+    Ok((
+        questions.items.len() + questions.elided_ids.len(),
+        contradictions.items.len() + contradictions.elided_ids.len(),
+        owed_open,
+    ))
 }
 
 pub async fn search(

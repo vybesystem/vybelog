@@ -163,7 +163,7 @@ export function paneHooks(on: On) {
         <Text dimColor>
           {cut(
             [
-              b.health === "up" ? "●" : b.health === "graph-down" ? "● graph down" : b.health === "down" ? "○ down" : "○",
+              b.health === "up" ? "●" : b.health === "slow" ? "◔ slow" : b.health === "graph-down" ? "● graph down" : b.health === "down" ? "○ down" : "○",
               s?.project ? `project ${s.project}` : "every project",
               s?.agent,
             ]

@@ -35,11 +35,13 @@ export async function refreshBand($: EngineInterface): Promise<void> {
   const chosen = settings.ambient.status_items;
   const r = await apiFor($, settings.connection.server).read<StatusDto>("/status", { project: s.project ?? undefined, agent: s.agent }, 2000);
   const health = healthOf(r);
-  await update($, band, () => ({
+  await update($, band, (last) => ({
     health,
     mark: healthMark(health, chosen) ?? null,
-    items: r.ok ? items(r.value, chosen) : [],
-    track: r.ok ? (r.value.track ?? null) : null,
+    // A late answer is not an absent one: the last read's items and track stand
+    // until a read answers in time.
+    items: r.ok ? items(r.value, chosen) : health === "slow" ? last.items : [],
+    track: r.ok ? (r.value.track ?? null) : health === "slow" ? last.track : null,
     problems: c.problems.length,
     quiet: chosen.length === 0 && c.problems.length === 0,
   }));

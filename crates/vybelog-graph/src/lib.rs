@@ -24,6 +24,7 @@ pub mod error;
 pub mod graph;
 pub mod hook;
 pub mod machine;
+mod memo;
 pub mod project;
 pub mod queries;
 pub mod schema;

@@ -28,6 +28,7 @@ use sqlx::mysql::{MySqlConnectOptions, MySqlPool, MySqlPoolOptions};
 use sqlx::{MySql, Transaction};
 
 use crate::error::{GraphError, Result};
+use crate::memo::Memo;
 use crate::schema;
 
 /// Email on every Dolt commit this crate makes. The author *name* is what
@@ -49,6 +50,8 @@ pub struct GraphStore {
     /// reaching a branch takes. Absent on a store wrapped around a caller's
     /// own pool.
     origin: Option<Arc<Origin>>,
+    /// Answers kept until the graph changes, shared by every clone.
+    memo: Arc<Memo>,
 }
 
 /// What [`GraphStore::connect`] was given, kept so a branch can be opened.
@@ -146,6 +149,7 @@ impl GraphStore {
                 author,
                 branches: Mutex::new(HashMap::new()),
             })),
+            memo: Arc::default(),
         })
     }
 
@@ -230,7 +234,11 @@ impl GraphStore {
     /// The pool is used as given, so writes are **not** committed
     /// automatically: a caller managing branches owns its own `DOLT_COMMIT`s.
     pub fn from_pool(pool: MySqlPool) -> Self {
-        GraphStore { pool, origin: None }
+        GraphStore {
+            pool,
+            origin: None,
+            memo: Arc::default(),
+        }
     }
 
     /// How this store was opened, or why it cannot reach a branch.
@@ -299,6 +307,7 @@ impl GraphStore {
             pool: Self::open(options, Arc::clone(&origin.author), 2, DEFAULT_WAIT).await?,
             // A branch store does not open branches of its own.
             origin: None,
+            memo: Arc::default(),
         };
         Ok(origin
             .branches
@@ -333,6 +342,7 @@ impl GraphStore {
         Ok(GraphStore {
             pool: Self::open(options, Arc::clone(&origin.author), 2, DEFAULT_WAIT).await?,
             origin: None,
+            memo: Arc::default(),
         })
     }
 
@@ -424,6 +434,11 @@ impl GraphStore {
     /// The underlying pool, for read queries.
     pub fn pool(&self) -> &MySqlPool {
         &self.pool
+    }
+
+    /// The answers this store keeps until the graph changes.
+    pub(crate) fn memo(&self) -> &Memo {
+        &self.memo
     }
 
     /// Apply the schema. Safe to run repeatedly.

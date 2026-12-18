@@ -33,6 +33,8 @@ export function healthMark(health: Health | undefined, chosen: string[]): Item |
       return { text: "○ down", color: "error" };
     case "graph-down":
       return { text: "● graph down", color: "warning" };
+    case "slow":
+      return { text: "◔ slow", color: "warning" };
     case "up":
       return { text: "●", color: "success" };
     default:
