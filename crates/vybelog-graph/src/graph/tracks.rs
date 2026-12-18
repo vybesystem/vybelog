@@ -209,11 +209,70 @@ fn title(text: &str) -> String {
 }
 
 /// SQL true when nothing standing retracts or supersedes `alias`.
+///
+/// For a `WHERE` only, where Dolt turns it into an anti-join. In a select list
+/// it is run once per row: see [`DISPLACED`].
 fn standing(alias: &str) -> String {
     format!(
         "NOT EXISTS (SELECT 1 FROM `edge` se LEFT JOIN `edge_void` sv ON sv.edge_id = se.id \
          WHERE se.etype IN ('retracts', 'supersedes') AND se.dst_id = {alias}.id \
          AND sv.edge_id IS NULL)"
+    )
+}
+
+/// The ids an unvoided `retracts` or `supersedes` points at, one row each: a
+/// note joined to this and found here does not stand.
+///
+/// Joined once, where the reads used to ask [`standing`] in the select list as
+/// well as in the `WHERE`. Dolt ran that copy once per row, at about 100 ms a
+/// row on a copy of the live graph (Dolt 2.3.3, 22,850 edges, 2,251 of them
+/// retracts or supersedes): 10 to 16 s for one project's 120 standing briefs
+/// and closes, which `/api/v1/status` read on every call, and 3.1 to 3.6 s for
+/// one track's history. Joined, each took about 0.06 s, for the same rows.
+const DISPLACED: &str = "SELECT e.dst_id FROM `edge` e \
+     LEFT JOIN `edge_void` e_v ON e_v.edge_id = e.id \
+     WHERE e.etype IN ('retracts', 'supersedes') AND e_v.edge_id IS NULL GROUP BY e.dst_id";
+
+/// The query [`GraphStore::marked_capped`] sends: the notes in `table` whose
+/// Run has one of `marks` and a track, newest first, one row past the cap.
+/// The track is bound first when `track` is set, then the project when
+/// `project` is. Public so that a test can hold it against the query it
+/// replaced.
+#[doc(hidden)]
+pub fn marked_sql(
+    table: &str,
+    marks: &[RunMark],
+    track: bool,
+    project: bool,
+    standing_only: bool,
+) -> String {
+    let marks = marks
+        .iter()
+        .map(|m| format!("'{}'", m.as_str()))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let mut clauses = String::new();
+    if track {
+        clauses.push_str(" AND r.track = ?");
+    }
+    if project {
+        clauses.push_str(" AND r.project = ?");
+    }
+    if standing_only {
+        clauses.push_str(" AND d.dst_id IS NULL");
+    }
+    format!(
+        "SELECT n.id, r.track, r.mark, r.started AS written, n.`text`, a.name AS writer, \
+                CASE WHEN d.dst_id IS NULL THEN 'standing' ELSE 'displaced' END AS state \
+           FROM `{table}` n \
+           JOIN `edge` pb ON pb.etype = 'produced-by' AND pb.src_id = n.id \
+           JOIN `run` r ON r.id = pb.dst_id \
+           LEFT JOIN `edge` ra ON ra.etype = 'ran-as' AND ra.src_id = r.id \
+           LEFT JOIN `agent` a ON a.id = ra.dst_id \
+           LEFT JOIN ({DISPLACED}) d ON d.dst_id = n.id \
+          WHERE r.track IS NOT NULL AND r.mark IN ({marks}){clauses} \
+          ORDER BY r.started DESC, n.id LIMIT {limit}",
+        limit = fetch_cap() + 1,
     )
 }
 
@@ -320,33 +379,12 @@ impl GraphStore {
         track: Option<&TrackName>,
         standing_only: bool,
     ) -> Result<(Vec<Marked>, bool)> {
-        let marks = marks
-            .iter()
-            .map(|m| format!("'{}'", m.as_str()))
-            .collect::<Vec<_>>()
-            .join(", ");
-        let mut clauses = String::new();
-        if track.is_some() {
-            clauses.push_str(" AND r.track = ?");
-        }
-        if scope.project_name().is_some() {
-            clauses.push_str(" AND r.project = ?");
-        }
-        if standing_only {
-            clauses.push_str(&format!(" AND {}", standing("n")));
-        }
-        let sql = format!(
-            "SELECT n.id, r.track, r.mark, r.started AS written, n.`text`, a.name AS writer, \
-                    CASE WHEN {st} THEN 'standing' ELSE 'displaced' END AS state \
-               FROM `{table}` n \
-               JOIN `edge` pb ON pb.etype = 'produced-by' AND pb.src_id = n.id \
-               JOIN `run` r ON r.id = pb.dst_id \
-               LEFT JOIN `edge` ra ON ra.etype = 'ran-as' AND ra.src_id = r.id \
-               LEFT JOIN `agent` a ON a.id = ra.dst_id \
-              WHERE r.track IS NOT NULL AND r.mark IN ({marks}){clauses} \
-              ORDER BY r.started DESC, n.id LIMIT {limit}",
-            st = standing("n"),
-            limit = fetch_cap() + 1,
+        let sql = marked_sql(
+            table,
+            marks,
+            track.is_some(),
+            scope.project_name().is_some(),
+            standing_only,
         );
         let mut query = sqlx::query(&sql);
         if let Some(t) = track {
